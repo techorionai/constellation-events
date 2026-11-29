@@ -22,6 +22,8 @@ func setRequired(t *testing.T) {
 	t.Setenv("EVENTS_CLIENT__PRIVATE_KEY", "pem")
 	t.Setenv("EVENTS_CLIENT__ISSUER", "https://id.example.com")
 	t.Setenv("EVENTS_IDENTITY__URL", "https://id.example.com")
+	t.Setenv("EVENTS_SECRETS__MASTER_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+	t.Setenv("EVENTS_SECRETS__MASTER_KEY_ID", "k1")
 }
 
 // U6: a bad MaxBodyBytes gives an error that names the variable. The audience
@@ -131,5 +133,62 @@ func TestU4_AuditConfig(t *testing.T) {
 	}
 	if p, err := cfg.HTTP.TrustedProxyPrefixes(); err != nil || len(p) != 2 {
 		t.Fatalf("proxies = %v, %v", p, err)
+	}
+}
+
+// U3: the master key is required.
+func TestU3_MasterKeyRequired(t *testing.T) {
+	setRequired(t)
+	if err := os.Unsetenv("EVENTS_SECRETS__MASTER_KEY"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := config.Load()
+	if err == nil || !strings.Contains(err.Error(), "EVENTS_SECRETS__MASTER_KEY") {
+		t.Fatalf("error = %v", err)
+	}
+}
+
+// U4: the limits of the webhook settings. A bad value gives an error that names
+// the variable.
+func TestU4_WebhookLimits(t *testing.T) {
+	setRequired(t)
+	cases := []struct{ name, value string }{
+		{"EVENTS_WEBHOOKS__SECRET_GRACE", "169h"},
+		{"EVENTS_WEBHOOKS__SECRET_GRACE", "-1h"},
+		{"EVENTS_WEBHOOKS__MAX_ENDPOINTS", "0"},
+		{"EVENTS_WEBHOOKS__MAX_ENDPOINTS", "1001"},
+		{"EVENTS_WEBHOOKS__ALLOWED_TARGET_CIDRS", "10.0.0.0/8,not-a-cidr"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name+"="+tc.value, func(t *testing.T) {
+			t.Setenv(tc.name, tc.value)
+			_, err := config.Load()
+			if err == nil || !strings.Contains(err.Error(), tc.name) {
+				t.Fatalf("error = %v", err)
+			}
+		})
+	}
+	t.Setenv("EVENTS_WEBHOOKS__SECRET_GRACE", "0")
+	t.Setenv("EVENTS_WEBHOOKS__MAX_ENDPOINTS", "1000")
+	t.Setenv("EVENTS_WEBHOOKS__ALLOWED_TARGET_CIDRS", "10.0.0.0/8, 127.0.0.0/8")
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prefixes, err := cfg.Webhooks.TargetPrefixes(); err != nil || len(prefixes) != 2 {
+		t.Fatalf("prefixes = %v, err = %v", prefixes, err)
+	}
+}
+
+// The webhook defaults.
+func TestWebhookDefaults(t *testing.T) {
+	setRequired(t)
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := cfg.Webhooks
+	if w.MaxEndpoints != 100 || w.SecretGrace != 24*time.Hour || w.AllowPrivateTargets || w.AllowInsecureHTTP || w.NonDefault() {
+		t.Fatalf("webhooks = %+v", w)
 	}
 }
