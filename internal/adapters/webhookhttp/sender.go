@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -81,11 +80,6 @@ func (s *Sender) Send(ctx context.Context, r webhooksender.Request) webhooksende
 	if err != nil {
 		return webhooksender.Response{Result: webhook.Classify(0, nil, err, s.now())}
 	}
-	if unspecifiedHost(req.URL.Hostname()) {
-		// On some platforms Go changes a dial to an unspecified address into a
-		// dial to loopback before the egress check. Refuse the literal host here.
-		return webhooksender.Response{Result: webhook.Classify(0, nil, egress.ErrAddressRefused, s.now())}
-	}
 	resp, err := s.client.Do(req) //nolint:bodyclose // egress.Drain closes the body.
 	if err != nil {
 		egress.Drain(resp)
@@ -94,32 +88,6 @@ func (s *Sender) Send(ctx context.Context, r webhooksender.Request) webhooksende
 	status, header := resp.StatusCode, resp.Header
 	egress.Drain(resp)
 	return webhooksender.Response{StatusCode: status, Result: webhook.Classify(status, header, nil, s.now())}
-}
-
-var (
-	prefixThisNetwork = netip.MustParsePrefix("0.0.0.0/8")
-	prefixCompat      = netip.MustParsePrefix("::/96")
-	addrLoopback6     = netip.MustParseAddr("::1")
-)
-
-// unspecifiedHost reports whether host is a literal unspecified address:
-// 0.0.0.0/8, ::, ::/96 (but not ::1), and the IPv4-mapped forms of them.
-func unspecifiedHost(host string) bool {
-	if i := strings.IndexByte(host, '%'); i >= 0 {
-		host = host[:i]
-	}
-	a, err := netip.ParseAddr(host)
-	if err != nil {
-		return false
-	}
-	a = a.Unmap()
-	if a.IsUnspecified() {
-		return true
-	}
-	if a.Is4() {
-		return prefixThisNetwork.Contains(a)
-	}
-	return prefixCompat.Contains(a) && a != addrLoopback6
 }
 
 // build makes the request with the signature headers.

@@ -172,6 +172,32 @@ func TestSender_Group1AlwaysRefused(t *testing.T) {
 	}
 }
 
+// R5: with a loopback allow list, a host that is an unspecified address must
+// not reach a local listener. On some systems Go changes such a dial into a
+// loopback dial. platform-go v0.15.0 refuses the address before the dial.
+// The DNS case (a name that resolves to 0.0.0.0 or ::) has a resolver stub test
+// in platform-go. The numeric hosts are refused with no lookup.
+func TestSender_R5_UnspecifiedWithLoopbackAllowed(t *testing.T) {
+	srv, got := receiver(t, 200, nil)
+	port := srv.URL[strings.LastIndex(srv.URL, ":")+1:]
+	s := webhookhttp.New(webhookhttp.Config{
+		Policy: egress.Policy{Allowed: []netip.Prefix{
+			netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128"),
+		}},
+		AllowHTTP: true, Timeout: 2 * time.Second,
+	})
+	t.Cleanup(s.Close)
+	for _, host := range []string{"0.0.0.0", "[::]", "[::ffff:0.0.0.0]", "0.1.2.3", "127.1", "2130706433", "0x7f.1"} {
+		resp := s.Send(context.Background(), request("http://"+host+":"+port+"/hook", webhook.GenerateSecret()))
+		if resp.Result.Outcome != webhook.Retry || resp.Result.ErrorKind != webhook.KindAddressRefused {
+			t.Fatalf("%s: response = %+v", host, resp)
+		}
+	}
+	if got.count() != 0 {
+		t.Fatal("the receiver got a request")
+	}
+}
+
 // The end of the context gives the outcome Canceled.
 func TestSender_Canceled(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
