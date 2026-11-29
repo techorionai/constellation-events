@@ -15,7 +15,179 @@ import (
 	"time"
 
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for CloudEventEnvelopeDatacontenttype.
+const (
+	Applicationjson CloudEventEnvelopeDatacontenttype = "application/json"
+)
+
+// Valid indicates whether the value is a known member of the CloudEventEnvelopeDatacontenttype enum.
+func (e CloudEventEnvelopeDatacontenttype) Valid() bool {
+	switch e {
+	case Applicationjson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudEventEnvelopeSpecversion.
+const (
+	N10 CloudEventEnvelopeSpecversion = "1.0"
+)
+
+// Valid indicates whether the value is a known member of the CloudEventEnvelopeSpecversion enum.
+func (e CloudEventEnvelopeSpecversion) Valid() bool {
+	switch e {
+	case N10:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrincipalType.
+const (
+	Agent    PrincipalType = "agent"
+	Service  PrincipalType = "service"
+	User     PrincipalType = "user"
+	Workflow PrincipalType = "workflow"
+)
+
+// Valid indicates whether the value is a known member of the PrincipalType enum.
+func (e PrincipalType) Valid() bool {
+	switch e {
+	case Agent:
+		return true
+	case Service:
+		return true
+	case User:
+		return true
+	case Workflow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookAttemptTrigger.
+const (
+	Auto   WebhookAttemptTrigger = "auto"
+	Replay WebhookAttemptTrigger = "replay"
+)
+
+// Valid indicates whether the value is a known member of the WebhookAttemptTrigger enum.
+func (e WebhookAttemptTrigger) Valid() bool {
+	switch e {
+	case Auto:
+		return true
+	case Replay:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryStatus.
+const (
+	WebhookDeliveryStatusDead      WebhookDeliveryStatus = "dead"
+	WebhookDeliveryStatusPending   WebhookDeliveryStatus = "pending"
+	WebhookDeliveryStatusSending   WebhookDeliveryStatus = "sending"
+	WebhookDeliveryStatusSucceeded WebhookDeliveryStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryStatus enum.
+func (e WebhookDeliveryStatus) Valid() bool {
+	switch e {
+	case WebhookDeliveryStatusDead:
+		return true
+	case WebhookDeliveryStatusPending:
+		return true
+	case WebhookDeliveryStatusSending:
+		return true
+	case WebhookDeliveryStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDisabledReason.
+const (
+	Admin   WebhookDisabledReason = "admin"
+	Failing WebhookDisabledReason = "failing"
+	Gone    WebhookDisabledReason = "gone"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDisabledReason enum.
+func (e WebhookDisabledReason) Valid() bool {
+	switch e {
+	case Admin:
+		return true
+	case Failing:
+		return true
+	case Gone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookErrorKind.
+const (
+	AddressRefused   WebhookErrorKind = "address_refused"
+	Connection       WebhookErrorKind = "connection"
+	EndpointDisabled WebhookErrorKind = "endpoint_disabled"
+	HttpStatus       WebhookErrorKind = "http_status"
+	MaxAge           WebhookErrorKind = "max_age"
+	Redirect         WebhookErrorKind = "redirect"
+	Timeout          WebhookErrorKind = "timeout"
+	Tls              WebhookErrorKind = "tls"
+)
+
+// Valid indicates whether the value is a known member of the WebhookErrorKind enum.
+func (e WebhookErrorKind) Valid() bool {
+	switch e {
+	case AddressRefused:
+		return true
+	case Connection:
+		return true
+	case EndpointDisabled:
+		return true
+	case HttpStatus:
+		return true
+	case MaxAge:
+		return true
+	case Redirect:
+		return true
+	case Timeout:
+		return true
+	case Tls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookReplayStatus.
+const (
+	WebhookReplayStatusDead      WebhookReplayStatus = "dead"
+	WebhookReplayStatusSucceeded WebhookReplayStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the WebhookReplayStatus enum.
+func (e WebhookReplayStatus) Valid() bool {
+	switch e {
+	case WebhookReplayStatusDead:
+		return true
+	case WebhookReplayStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
 
 // AppKey Key of an application, for example `helpdesk` or `customer_portal`.
 type AppKey = string
@@ -61,6 +233,57 @@ type CatalogEventTypePage struct {
 	// NextPageToken Token for the next page. No value means that this is the last page.
 	NextPageToken *string `json:"nextPageToken,omitempty"`
 }
+
+// CloudEventEnvelope A CloudEvent when the type of `data` is not known.
+type CloudEventEnvelope struct {
+	// Act The `act` of the token: the agent that acts for the user.
+	Act *string `json:"act,omitempty"`
+
+	// Actor The `sub` of the token: the ID of the principal.
+	Actor string `json:"actor"`
+
+	// Actortype Type of the principal in `actor`.
+	Actortype PrincipalType `json:"actortype"`
+
+	// Acttype Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+	Acttype *PrincipalType `json:"acttype,omitempty"`
+
+	// Data Data of the event.
+	Data map[string]interface{} `json:"data"`
+
+	// Datacontenttype Media type of `data`.
+	Datacontenttype CloudEventEnvelopeDatacontenttype `json:"datacontenttype"`
+
+	// Dataschema URI of the schema of `data`.
+	Dataschema *string `json:"dataschema,omitempty"`
+
+	// Id ID of the event. Unique for each `source`.
+	Id string `json:"id"`
+
+	// Source URI reference of the service that made the event, for example `/helpdesk`.
+	Source string `json:"source"`
+
+	// Specversion CloudEvents version.
+	Specversion CloudEventEnvelopeSpecversion `json:"specversion"`
+
+	// Subject ID of the resource, for example the ticket ID.
+	Subject *string `json:"subject,omitempty"`
+
+	// Time Time when the event happened.
+	Time time.Time `json:"time"`
+
+	// Traceparent W3C trace context (CloudEvents distributed tracing extension).
+	Traceparent *string `json:"traceparent,omitempty"`
+
+	// Type Type of the event.
+	Type EventType `json:"type"`
+}
+
+// CloudEventEnvelopeDatacontenttype Media type of `data`.
+type CloudEventEnvelopeDatacontenttype string
+
+// CloudEventEnvelopeSpecversion CloudEvents version.
+type CloudEventEnvelopeSpecversion string
 
 // ContentTooLarge The request body is larger than the limit of the service. The code is `content_too_large`.
 // The operator of the service sets the limit.
@@ -166,6 +389,9 @@ type NotFound = Problem
 // The only exception is `identity:admin`, the permission of full administration of the identity service.
 type PermissionKey = string
 
+// PrincipalType Type of a principal.
+type PrincipalType string
+
 // Problem Problem details for an HTTP API (RFC 9457).
 type Problem struct {
 	// Code Stable code that a machine can read, for example `ticket_not_found`.
@@ -217,6 +443,9 @@ type RegisteredEventTypesPage struct {
 	NextPageToken *string `json:"nextPageToken,omitempty"`
 }
 
+// ResourceId A UUID in lowercase text form. The pattern is RE2 syntax.
+type ResourceId = openapi_types.UUID
+
 // ServiceUnavailable The service is not available.
 type ServiceUnavailable = Problem
 
@@ -225,6 +454,580 @@ type Unauthorized = Problem
 
 // UnprocessableContent The request is well formed, but the server cannot process its content.
 type UnprocessableContent = Problem
+
+// WebhookAttempt One attempt of a delivery.
+type WebhookAttempt struct {
+	// DurationMs Duration in milliseconds.
+	DurationMs int32 `json:"durationMs"`
+
+	// ErrorKind Kind of the error. Absent if the attempt had no error.
+	ErrorKind *WebhookErrorKind `json:"errorKind,omitempty"`
+
+	// Number Number of the attempt, from 1.
+	Number int32 `json:"number"`
+
+	// StartedAt Start time of the attempt.
+	StartedAt time.Time `json:"startedAt"`
+
+	// StatusCode HTTP status. Absent if the attempt had no response.
+	StatusCode *int32 `json:"statusCode,omitempty"`
+
+	// Trigger What started the attempt.
+	Trigger WebhookAttemptTrigger `json:"trigger"`
+}
+
+// WebhookAttemptTrigger What started an attempt.
+type WebhookAttemptTrigger string
+
+// WebhookBadRequest The request is not valid. The response has the no-store headers.
+type WebhookBadRequest struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookConflict The request conflicts with the state of the resource. The response has the no-store headers.
+type WebhookConflict struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookDelivery One delivery of one event to one endpoint. It has no response body of the receiver.
+type WebhookDelivery struct {
+	// AttemptCount Count of the attempts.
+	AttemptCount int32 `json:"attemptCount"`
+
+	// CompletedAt Time at which the delivery became `succeeded` or `dead`. Absent while the delivery is open.
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+
+	// CreatedAt Time of creation.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// EndpointId ID of the endpoint.
+	EndpointId ResourceId `json:"endpointId"`
+
+	// EventId ID of the event (`id` of the CloudEvent).
+	EventId string `json:"eventId"`
+
+	// EventSource `source` of the event.
+	EventSource string `json:"eventSource"`
+
+	// EventTime Time of the event.
+	EventTime time.Time `json:"eventTime"`
+
+	// EventType Type of the event.
+	EventType EventType `json:"eventType"`
+
+	// Id ID of the delivery.
+	Id ResourceId `json:"id"`
+
+	// LastErrorKind Kind of the error of the last attempt. Absent if the last attempt had no error.
+	LastErrorKind *WebhookErrorKind `json:"lastErrorKind,omitempty"`
+
+	// LastStatusCode HTTP status of the last attempt. Absent if the last attempt had no response.
+	LastStatusCode *int32 `json:"lastStatusCode,omitempty"`
+
+	// MessageId Value of the header `webhook-id`: `msg_` and the UUID of the message.
+	MessageId string `json:"messageId"`
+
+	// NextAttemptAt Time of the next attempt. Absent if no attempt is planned.
+	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
+
+	// Status Status of the delivery.
+	Status WebhookDeliveryStatus `json:"status"`
+}
+
+// WebhookDeliveryDetail A delivery with its attempts and the event. It has no response body of the receiver.
+type WebhookDeliveryDetail struct {
+	// AttemptCount Count of the attempts.
+	AttemptCount int32 `json:"attemptCount"`
+
+	// Attempts The attempts, a maximum of 100.
+	Attempts []WebhookAttempt `json:"attempts"`
+
+	// CompletedAt Time at which the delivery became `succeeded` or `dead`. Absent while the delivery is open.
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+
+	// CreatedAt Time of creation.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// EndpointId ID of the endpoint.
+	EndpointId ResourceId `json:"endpointId"`
+
+	// Event The event as the service sends it. It has the `data` of the event, which can hold personal data.
+	// A holder of `events:webhook_delivery:read` gets the `data` of each event of the endpoint.
+	Event CloudEventEnvelope `json:"event"`
+
+	// EventId ID of the event (`id` of the CloudEvent).
+	EventId string `json:"eventId"`
+
+	// EventSource `source` of the event.
+	EventSource string `json:"eventSource"`
+
+	// EventTime Time of the event.
+	EventTime time.Time `json:"eventTime"`
+
+	// EventType Type of the event.
+	EventType EventType `json:"eventType"`
+
+	// Id ID of the delivery.
+	Id ResourceId `json:"id"`
+
+	// LastErrorKind Kind of the error of the last attempt. Absent if the last attempt had no error.
+	LastErrorKind *WebhookErrorKind `json:"lastErrorKind,omitempty"`
+
+	// LastStatusCode HTTP status of the last attempt. Absent if the last attempt had no response.
+	LastStatusCode *int32 `json:"lastStatusCode,omitempty"`
+
+	// MessageId Value of the header `webhook-id`: `msg_` and the UUID of the message.
+	MessageId string `json:"messageId"`
+
+	// NextAttemptAt Time of the next attempt. Absent if no attempt is planned.
+	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
+
+	// Status Status of the delivery.
+	Status WebhookDeliveryStatus `json:"status"`
+}
+
+// WebhookDeliveryPage One page of deliveries.
+type WebhookDeliveryPage struct {
+	// Items Items of the page.
+	Items []WebhookDelivery `json:"items"`
+
+	// NextPageToken Token for the next page. No value means that this is the last page.
+	NextPageToken *string `json:"nextPageToken,omitempty"`
+}
+
+// WebhookDeliveryStatus Status of a delivery. `pending`: waits for a send. `sending`: a send is in progress. `succeeded`: the receiver gave 2xx. `dead`: the service stopped the retries.
+type WebhookDeliveryStatus string
+
+// WebhookDisabledReason Why an endpoint is disabled. `admin`: an admin disabled it. `failing`: the service disabled it after failures with no success. `gone`: the receiver gave 410.
+type WebhookDisabledReason string
+
+// WebhookEndpoint A webhook endpoint. The service sends the selected events to its URL.
+// The `url` can hold a token of the receiver. Each response with this model has the no-store headers.
+// The get and list operations return the `url` to a holder of `events:webhook_endpoint:read`.
+// This model never has the `secret`. A response of get or list with a `secret` is not valid.
+type WebhookEndpoint struct {
+	// CreatedAt Time of creation.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Description Description. It is untrusted text from an admin. A consumer must escape it.
+	Description *string `json:"description,omitempty"`
+
+	// DisabledAt Time at which the endpoint was disabled. Absent if the endpoint is enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+
+	// DisabledReason Why the endpoint is disabled. Absent if the endpoint is enabled.
+	DisabledReason *WebhookDisabledReason `json:"disabledReason,omitempty"`
+
+	// Enabled True if the service sends events to the endpoint.
+	Enabled bool `json:"enabled"`
+
+	// EventTypes Event types that the service sends to the endpoint.
+	EventTypes []EventType `json:"eventTypes"`
+
+	// FailingSince Time of the first failed delivery of the current failure series. Absent if no failure series is open.
+	FailingSince *time.Time `json:"failingSince,omitempty"`
+
+	// Filter CEL filter over the event. The service limits it to 4096 bytes. An event is sent only if the result is `true`.
+	// The limits of the parser, the cost, and the time, and the rule for an evaluation error, are in "CEL filter" of "Outgoing webhooks" in `docs/conventions.md`.
+	Filter *string `json:"filter,omitempty"`
+
+	// Id ID of the endpoint.
+	Id ResourceId `json:"id"`
+
+	// PreviousSecretExpiresAt End of the grace time after a rotation. Until this time, the service signs with the old secret too.
+	PreviousSecretExpiresAt *time.Time `json:"previousSecretExpiresAt,omitempty"`
+
+	// Revision Version of the endpoint. It increases with each change.
+	Revision int32 `json:"revision"`
+
+	// SecretRotatedAt Time of the last secret rotation. Absent if the secret never rotated.
+	SecretRotatedAt *time.Time `json:"secretRotatedAt,omitempty"`
+
+	// UpdatedAt Time of the last change.
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// Url URL of the receiver. It has the form `https://` and a host. It can hold a token of the receiver. The service returns it in full to a holder of `events:webhook_endpoint:read`.
+	Url string `json:"url"`
+}
+
+// WebhookEndpointCreate Request to create an endpoint. The endpoint is enabled.
+type WebhookEndpointCreate struct {
+	// Description Description.
+	Description *string `json:"description,omitempty"`
+
+	// EventTypes Event types to send.
+	EventTypes []EventType `json:"eventTypes"`
+
+	// Filter CEL filter.
+	Filter *string `json:"filter,omitempty"`
+
+	// Url URL of the receiver.
+	Url string `json:"url"`
+}
+
+// WebhookEndpointPage One page of endpoints.
+type WebhookEndpointPage struct {
+	// Items Items of the page.
+	Items []WebhookEndpoint `json:"items"`
+
+	// NextPageToken Token for the next page. No value means that this is the last page.
+	NextPageToken *string `json:"nextPageToken,omitempty"`
+}
+
+// WebhookEndpointUpdate Request to change an endpoint. A field that is not in the body does not change.
+// `null` for `description` or `filter` deletes the value.
+type WebhookEndpointUpdate struct {
+	// Description Description. `null` deletes it.
+	Description *string `json:"description,omitempty"`
+
+	// EventTypes Event types to send.
+	EventTypes *[]EventType `json:"eventTypes,omitempty"`
+
+	// Filter CEL filter. `null` deletes it.
+	Filter *string `json:"filter,omitempty"`
+
+	// Url URL of the receiver.
+	Url *string `json:"url,omitempty"`
+}
+
+// WebhookEndpointWithSecret An endpoint and its signing secret. Only the operations create and rotate give the secret. The service shows it only once.
+type WebhookEndpointWithSecret struct {
+	// CreatedAt Time of creation.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Description Description. It is untrusted text from an admin. A consumer must escape it.
+	Description *string `json:"description,omitempty"`
+
+	// DisabledAt Time at which the endpoint was disabled. Absent if the endpoint is enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+
+	// DisabledReason Why the endpoint is disabled. Absent if the endpoint is enabled.
+	DisabledReason *WebhookDisabledReason `json:"disabledReason,omitempty"`
+
+	// Enabled True if the service sends events to the endpoint.
+	Enabled bool `json:"enabled"`
+
+	// EventTypes Event types that the service sends to the endpoint.
+	EventTypes []EventType `json:"eventTypes"`
+
+	// FailingSince Time of the first failed delivery of the current failure series. Absent if no failure series is open.
+	FailingSince *time.Time `json:"failingSince,omitempty"`
+
+	// Filter CEL filter over the event. The service limits it to 4096 bytes. An event is sent only if the result is `true`.
+	// The limits of the parser, the cost, and the time, and the rule for an evaluation error, are in "CEL filter" of "Outgoing webhooks" in `docs/conventions.md`.
+	Filter *string `json:"filter,omitempty"`
+
+	// Id ID of the endpoint.
+	Id ResourceId `json:"id"`
+
+	// PreviousSecretExpiresAt End of the grace time after a rotation. Until this time, the service signs with the old secret too.
+	PreviousSecretExpiresAt *time.Time `json:"previousSecretExpiresAt,omitempty"`
+
+	// Revision Version of the endpoint. It increases with each change.
+	Revision int32 `json:"revision"`
+
+	// Secret Signing secret. The service does not return it again.
+	Secret WebhookSecret `json:"secret"`
+
+	// SecretRotatedAt Time of the last secret rotation. Absent if the secret never rotated.
+	SecretRotatedAt *time.Time `json:"secretRotatedAt,omitempty"`
+
+	// UpdatedAt Time of the last change.
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// Url URL of the receiver. It has the form `https://` and a host. It can hold a token of the receiver. The service returns it in full to a holder of `events:webhook_endpoint:read`.
+	Url string `json:"url"`
+}
+
+// WebhookErrorKind Kind of the last error of a delivery.
+type WebhookErrorKind string
+
+// WebhookForbidden The principal does not have the permission. The response has the no-store headers.
+type WebhookForbidden struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// MissingScopes Permissions that the principal lacks. An agent uses them to ask the user for approval.
+	MissingScopes *[]PermissionKey `json:"missingScopes,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookInternalServerError The service has an internal error. The response has the no-store headers.
+type WebhookInternalServerError struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookNotFound The webhook endpoint does not exist. The response has the no-store headers.
+type WebhookNotFound struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookReplayRange Request to replay the deliveries of a time range.
+type WebhookReplayRange struct {
+	// From Start of the range. It is inclusive. It filters `createdAt`.
+	From time.Time `json:"from"`
+
+	// Statuses Statuses to replay.
+	Statuses *[]WebhookReplayStatus `json:"statuses,omitempty"`
+
+	// To End of the range. It is exclusive. It filters `createdAt`.
+	To time.Time `json:"to"`
+}
+
+// WebhookReplayResult Result of a range replay.
+type WebhookReplayResult struct {
+	// Count Count of the deliveries that the service set to `pending`.
+	Count int32 `json:"count"`
+}
+
+// WebhookReplayStatus Statuses that a range replay can select.
+type WebhookReplayStatus string
+
+// WebhookSecret The secret of an endpoint. It has the form `whsec_` and the standard base64 of 32 random bytes.
+type WebhookSecret = string
+
+// WebhookServiceUnavailable The service is not available. The response has the no-store headers.
+type WebhookServiceUnavailable struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookTooManyRequests The client sent too many requests. The response has the no-store headers.
+type WebhookTooManyRequests struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookUnauthorized The request has no valid credentials. The response has the no-store headers.
+type WebhookUnauthorized struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
+
+// WebhookUnprocessableContent The request is well formed, but the service cannot process its content. The response has the no-store headers.
+type WebhookUnprocessableContent struct {
+	// Code Stable code that a machine can read, for example `ticket_not_found`.
+	Code string `json:"code"`
+
+	// Detail Explanation of this occurrence of the problem. It contains no internal data.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Field errors. Only for validation errors.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance URI reference of this occurrence. It contains no personal data and no secret.
+	Instance *string `json:"instance,omitempty"`
+
+	// RequestId ID of the request. An operator uses it to find the error in the logs.
+	RequestId *string `json:"requestId,omitempty"`
+
+	// Status HTTP status code.
+	Status int32 `json:"status"`
+
+	// Title Short summary of the problem. It contains no internal data.
+	Title string `json:"title"`
+
+	// TraceId ID of the trace. An operator uses it to find the error in the traces.
+	TraceId *string `json:"traceId,omitempty"`
+
+	// Type URI reference that identifies the problem type.
+	Type string `json:"type"`
+}
 
 // CursorPageParamsPageSize defines model for CursorPageParams.pageSize.
 type CursorPageParamsPageSize = int32
@@ -237,6 +1040,15 @@ type RegistrationPageParamsPageSize = int32
 
 // RegistrationPageParamsPageToken defines model for RegistrationPageParams.pageToken.
 type RegistrationPageParamsPageToken = string
+
+// WebhookDeliveryFiltersFrom defines model for WebhookDeliveryFilters.from.
+type WebhookDeliveryFiltersFrom = time.Time
+
+// WebhookDeliveryFiltersStatus Status of a delivery. `pending`: waits for a send. `sending`: a send is in progress. `succeeded`: the receiver gave 2xx. `dead`: the service stopped the retries.
+type WebhookDeliveryFiltersStatus = WebhookDeliveryStatus
+
+// WebhookDeliveryFiltersTo defines model for WebhookDeliveryFilters.to.
+type WebhookDeliveryFiltersTo = time.Time
 
 // EventTypeRegistrationsListParams defines parameters for EventTypeRegistrationsList.
 type EventTypeRegistrationsListParams struct {
@@ -262,8 +1074,44 @@ type EventTypesListParams struct {
 	IncludeRemoved *bool `form:"includeRemoved,omitempty" json:"includeRemoved,omitempty"`
 }
 
+// WebhookEndpointsListParams defines parameters for WebhookEndpointsList.
+type WebhookEndpointsListParams struct {
+	// PageToken Opaque token from `nextPageToken` of the previous page.
+	PageToken *CursorPageParamsPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// PageSize Maximum number of items in the page.
+	PageSize *CursorPageParamsPageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
+// WebhookDeliveriesListParams defines parameters for WebhookDeliveriesList.
+type WebhookDeliveriesListParams struct {
+	// PageToken Opaque token from `nextPageToken` of the previous page.
+	PageToken *CursorPageParamsPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// PageSize Maximum number of items in the page.
+	PageSize *CursorPageParamsPageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+
+	// Status Show only deliveries with this status.
+	Status *WebhookDeliveryFiltersStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// From Show only deliveries with `createdAt` at or after this time (inclusive). It filters `createdAt`.
+	From *WebhookDeliveryFiltersFrom `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Show only deliveries with `createdAt` before this time (exclusive). It filters `createdAt`.
+	To *WebhookDeliveryFiltersTo `form:"to,omitempty" json:"to,omitempty"`
+}
+
 // EventTypeRegistrationsRegisterJSONRequestBody defines body for EventTypeRegistrationsRegister for application/json ContentType.
 type EventTypeRegistrationsRegisterJSONRequestBody = EventTypeRegistration
+
+// WebhookEndpointsCreateJSONRequestBody defines body for WebhookEndpointsCreate for application/json ContentType.
+type WebhookEndpointsCreateJSONRequestBody = WebhookEndpointCreate
+
+// WebhookEndpointsUpdateJSONRequestBody defines body for WebhookEndpointsUpdate for application/json ContentType.
+type WebhookEndpointsUpdateJSONRequestBody = WebhookEndpointUpdate
+
+// WebhookDeliveriesReplayRangeJSONRequestBody defines body for WebhookDeliveriesReplayRange for application/json ContentType.
+type WebhookDeliveriesReplayRangeJSONRequestBody = WebhookReplayRange
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -282,6 +1130,42 @@ type ServerInterface interface {
 
 	// (GET /v1/event-types/{type})
 	EventTypesGet(w http.ResponseWriter, r *http.Request, pType EventType)
+
+	// (GET /v1/webhook-endpoints)
+	WebhookEndpointsList(w http.ResponseWriter, r *http.Request, params WebhookEndpointsListParams)
+
+	// (POST /v1/webhook-endpoints)
+	WebhookEndpointsCreate(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /v1/webhook-endpoints/{id})
+	WebhookEndpointsDelete(w http.ResponseWriter, r *http.Request, id ResourceId)
+
+	// (GET /v1/webhook-endpoints/{id})
+	WebhookEndpointsGet(w http.ResponseWriter, r *http.Request, id ResourceId)
+
+	// (PATCH /v1/webhook-endpoints/{id})
+	WebhookEndpointsUpdate(w http.ResponseWriter, r *http.Request, id ResourceId)
+
+	// (GET /v1/webhook-endpoints/{id}/deliveries)
+	WebhookDeliveriesList(w http.ResponseWriter, r *http.Request, id ResourceId, params WebhookDeliveriesListParams)
+
+	// (POST /v1/webhook-endpoints/{id}/deliveries/replay)
+	WebhookDeliveriesReplayRange(w http.ResponseWriter, r *http.Request, id ResourceId)
+
+	// (GET /v1/webhook-endpoints/{id}/deliveries/{deliveryId})
+	WebhookDeliveriesGet(w http.ResponseWriter, r *http.Request, id ResourceId, deliveryId ResourceId)
+
+	// (POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay)
+	WebhookDeliveriesReplay(w http.ResponseWriter, r *http.Request, id ResourceId, deliveryId ResourceId)
+
+	// (POST /v1/webhook-endpoints/{id}/disable)
+	WebhookEndpointsDisable(w http.ResponseWriter, r *http.Request, id ResourceId)
+
+	// (POST /v1/webhook-endpoints/{id}/enable)
+	WebhookEndpointsEnable(w http.ResponseWriter, r *http.Request, id ResourceId)
+
+	// (POST /v1/webhook-endpoints/{id}/rotate-secret)
+	WebhookEndpointsRotateSecret(w http.ResponseWriter, r *http.Request, id ResourceId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -489,6 +1373,412 @@ func (siw *ServerInterfaceWrapper) EventTypesGet(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// WebhookEndpointsList operation middleware
+func (siw *ServerInterfaceWrapper) WebhookEndpointsList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params WebhookEndpointsListParams
+
+	// ------------- Optional query parameter "pageToken" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "pageToken", r.URL.Query(), &params.PageToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageToken"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageToken", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "pageSize", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageSize"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookEndpointsList(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookEndpointsCreate operation middleware
+func (siw *ServerInterfaceWrapper) WebhookEndpointsCreate(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookEndpointsCreate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookEndpointsDelete operation middleware
+func (siw *ServerInterfaceWrapper) WebhookEndpointsDelete(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookEndpointsDelete(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookEndpointsGet operation middleware
+func (siw *ServerInterfaceWrapper) WebhookEndpointsGet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookEndpointsGet(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookEndpointsUpdate operation middleware
+func (siw *ServerInterfaceWrapper) WebhookEndpointsUpdate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookEndpointsUpdate(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookDeliveriesList operation middleware
+func (siw *ServerInterfaceWrapper) WebhookDeliveriesList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params WebhookDeliveriesListParams
+
+	// ------------- Optional query parameter "pageToken" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "pageToken", r.URL.Query(), &params.PageToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageToken"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageToken", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "pageSize", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageSize"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookDeliveriesList(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookDeliveriesReplayRange operation middleware
+func (siw *ServerInterfaceWrapper) WebhookDeliveriesReplayRange(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookDeliveriesReplayRange(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookDeliveriesGet operation middleware
+func (siw *ServerInterfaceWrapper) WebhookDeliveriesGet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deliveryId" -------------
+	var deliveryId ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deliveryId", r.PathValue("deliveryId"), &deliveryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deliveryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookDeliveriesGet(w, r, id, deliveryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookDeliveriesReplay operation middleware
+func (siw *ServerInterfaceWrapper) WebhookDeliveriesReplay(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deliveryId" -------------
+	var deliveryId ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deliveryId", r.PathValue("deliveryId"), &deliveryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deliveryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookDeliveriesReplay(w, r, id, deliveryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookEndpointsDisable operation middleware
+func (siw *ServerInterfaceWrapper) WebhookEndpointsDisable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookEndpointsDisable(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookEndpointsEnable operation middleware
+func (siw *ServerInterfaceWrapper) WebhookEndpointsEnable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookEndpointsEnable(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WebhookEndpointsRotateSecret operation middleware
+func (siw *ServerInterfaceWrapper) WebhookEndpointsRotateSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WebhookEndpointsRotateSecret(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -614,6 +1904,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/event-type-registrations/{app}", wrapper.EventTypeRegistrationsRegister)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/event-types", wrapper.EventTypesList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/event-types/{type}", wrapper.EventTypesGet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/webhook-endpoints", wrapper.WebhookEndpointsList)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/webhook-endpoints", wrapper.WebhookEndpointsCreate)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/webhook-endpoints/{id}", wrapper.WebhookEndpointsDelete)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/webhook-endpoints/{id}", wrapper.WebhookEndpointsGet)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/v1/webhook-endpoints/{id}", wrapper.WebhookEndpointsUpdate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/webhook-endpoints/{id}/deliveries", wrapper.WebhookDeliveriesList)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/webhook-endpoints/{id}/deliveries/replay", wrapper.WebhookDeliveriesReplayRange)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/webhook-endpoints/{id}/deliveries/{deliveryId}", wrapper.WebhookDeliveriesGet)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay", wrapper.WebhookDeliveriesReplay)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/webhook-endpoints/{id}/disable", wrapper.WebhookEndpointsDisable)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/webhook-endpoints/{id}/enable", wrapper.WebhookEndpointsEnable)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/webhook-endpoints/{id}/rotate-secret", wrapper.WebhookEndpointsRotateSecret)
 
 	return m
 }
@@ -1185,6 +2487,2547 @@ func (response EventTypesGet503ApplicationProblemPlusJSONResponse) VisitEventTyp
 	return err
 }
 
+type WebhookEndpointsListRequestObject struct {
+	Params WebhookEndpointsListParams
+}
+
+type WebhookEndpointsListResponseObject interface {
+	VisitWebhookEndpointsListResponse(w http.ResponseWriter) error
+}
+
+type WebhookEndpointsList200ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsList200JSONResponse struct {
+	Body    WebhookEndpointPage
+	Headers WebhookEndpointsList200ResponseHeaders
+}
+
+func (response WebhookEndpointsList200JSONResponse) VisitWebhookEndpointsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsList400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsList400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookEndpointsList400ResponseHeaders
+}
+
+func (response WebhookEndpointsList400ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsList401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsList401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookEndpointsList401ResponseHeaders
+}
+
+func (response WebhookEndpointsList401ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsList403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsList403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookEndpointsList403ResponseHeaders
+}
+
+func (response WebhookEndpointsList403ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsList429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookEndpointsList429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookEndpointsList429ResponseHeaders
+}
+
+func (response WebhookEndpointsList429ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsList500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsList500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookEndpointsList500ResponseHeaders
+}
+
+func (response WebhookEndpointsList500ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsList503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsList503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookEndpointsList503ResponseHeaders
+}
+
+func (response WebhookEndpointsList503ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsCreateRequestObject struct {
+	Body *WebhookEndpointsCreateJSONRequestBody
+}
+
+type WebhookEndpointsCreateResponseObject interface {
+	VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error
+}
+
+type WebhookEndpointsCreate201ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsCreate201JSONResponse struct {
+	Body    WebhookEndpointWithSecret
+	Headers WebhookEndpointsCreate201ResponseHeaders
+}
+
+func (response WebhookEndpointsCreate201JSONResponse) VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsCreate400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsCreate400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookEndpointsCreate400ResponseHeaders
+}
+
+func (response WebhookEndpointsCreate400ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsCreate401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsCreate401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookEndpointsCreate401ResponseHeaders
+}
+
+func (response WebhookEndpointsCreate401ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsCreate403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsCreate403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookEndpointsCreate403ResponseHeaders
+}
+
+func (response WebhookEndpointsCreate403ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsCreate422ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsCreate422ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnprocessableContent
+	Headers WebhookEndpointsCreate422ResponseHeaders
+}
+
+func (response WebhookEndpointsCreate422ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsCreate429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookEndpointsCreate429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookEndpointsCreate429ResponseHeaders
+}
+
+func (response WebhookEndpointsCreate429ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsCreate500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsCreate500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookEndpointsCreate500ResponseHeaders
+}
+
+func (response WebhookEndpointsCreate500ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsCreate503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsCreate503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookEndpointsCreate503ResponseHeaders
+}
+
+func (response WebhookEndpointsCreate503ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDeleteRequestObject struct {
+	Id ResourceId `json:"id"`
+}
+
+type WebhookEndpointsDeleteResponseObject interface {
+	VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error
+}
+
+type WebhookEndpointsDelete204ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDelete204Response struct {
+	Headers WebhookEndpointsDelete204ResponseHeaders
+}
+
+func (response WebhookEndpointsDelete204Response) VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(204)
+	return nil
+}
+
+type WebhookEndpointsDelete400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDelete400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookEndpointsDelete400ResponseHeaders
+}
+
+func (response WebhookEndpointsDelete400ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDelete401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDelete401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookEndpointsDelete401ResponseHeaders
+}
+
+func (response WebhookEndpointsDelete401ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDelete403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDelete403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookEndpointsDelete403ResponseHeaders
+}
+
+func (response WebhookEndpointsDelete403ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDelete404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDelete404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookEndpointsDelete404ResponseHeaders
+}
+
+func (response WebhookEndpointsDelete404ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDelete429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookEndpointsDelete429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookEndpointsDelete429ResponseHeaders
+}
+
+func (response WebhookEndpointsDelete429ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDelete500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDelete500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookEndpointsDelete500ResponseHeaders
+}
+
+func (response WebhookEndpointsDelete500ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDelete503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsDelete503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookEndpointsDelete503ResponseHeaders
+}
+
+func (response WebhookEndpointsDelete503ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsGetRequestObject struct {
+	Id ResourceId `json:"id"`
+}
+
+type WebhookEndpointsGetResponseObject interface {
+	VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error
+}
+
+type WebhookEndpointsGet200ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsGet200JSONResponse struct {
+	Body    WebhookEndpoint
+	Headers WebhookEndpointsGet200ResponseHeaders
+}
+
+func (response WebhookEndpointsGet200JSONResponse) VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsGet400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsGet400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookEndpointsGet400ResponseHeaders
+}
+
+func (response WebhookEndpointsGet400ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsGet401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsGet401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookEndpointsGet401ResponseHeaders
+}
+
+func (response WebhookEndpointsGet401ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsGet403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsGet403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookEndpointsGet403ResponseHeaders
+}
+
+func (response WebhookEndpointsGet403ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsGet404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsGet404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookEndpointsGet404ResponseHeaders
+}
+
+func (response WebhookEndpointsGet404ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsGet429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookEndpointsGet429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookEndpointsGet429ResponseHeaders
+}
+
+func (response WebhookEndpointsGet429ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsGet500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsGet500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookEndpointsGet500ResponseHeaders
+}
+
+func (response WebhookEndpointsGet500ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsGet503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsGet503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookEndpointsGet503ResponseHeaders
+}
+
+func (response WebhookEndpointsGet503ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdateRequestObject struct {
+	Id   ResourceId `json:"id"`
+	Body *WebhookEndpointsUpdateJSONRequestBody
+}
+
+type WebhookEndpointsUpdateResponseObject interface {
+	VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error
+}
+
+type WebhookEndpointsUpdate200ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsUpdate200JSONResponse struct {
+	Body    WebhookEndpoint
+	Headers WebhookEndpointsUpdate200ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate200JSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdate400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsUpdate400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookEndpointsUpdate400ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate400ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdate401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsUpdate401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookEndpointsUpdate401ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate401ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdate403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsUpdate403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookEndpointsUpdate403ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate403ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdate404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsUpdate404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookEndpointsUpdate404ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate404ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdate422ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsUpdate422ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnprocessableContent
+	Headers WebhookEndpointsUpdate422ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate422ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdate429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookEndpointsUpdate429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookEndpointsUpdate429ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate429ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdate500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsUpdate500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookEndpointsUpdate500ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate500ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsUpdate503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsUpdate503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookEndpointsUpdate503ResponseHeaders
+}
+
+func (response WebhookEndpointsUpdate503ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesListRequestObject struct {
+	Id     ResourceId `json:"id"`
+	Params WebhookDeliveriesListParams
+}
+
+type WebhookDeliveriesListResponseObject interface {
+	VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error
+}
+
+type WebhookDeliveriesList200ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesList200JSONResponse struct {
+	Body    WebhookDeliveryPage
+	Headers WebhookDeliveriesList200ResponseHeaders
+}
+
+func (response WebhookDeliveriesList200JSONResponse) VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesList400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesList400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookDeliveriesList400ResponseHeaders
+}
+
+func (response WebhookDeliveriesList400ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesList401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesList401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookDeliveriesList401ResponseHeaders
+}
+
+func (response WebhookDeliveriesList401ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesList403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesList403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookDeliveriesList403ResponseHeaders
+}
+
+func (response WebhookDeliveriesList403ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesList404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesList404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookDeliveriesList404ResponseHeaders
+}
+
+func (response WebhookDeliveriesList404ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesList429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookDeliveriesList429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookDeliveriesList429ResponseHeaders
+}
+
+func (response WebhookDeliveriesList429ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesList500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesList500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookDeliveriesList500ResponseHeaders
+}
+
+func (response WebhookDeliveriesList500ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesList503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookDeliveriesList503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookDeliveriesList503ResponseHeaders
+}
+
+func (response WebhookDeliveriesList503ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRangeRequestObject struct {
+	Id   ResourceId `json:"id"`
+	Body *WebhookDeliveriesReplayRangeJSONRequestBody
+}
+
+type WebhookDeliveriesReplayRangeResponseObject interface {
+	VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error
+}
+
+type WebhookDeliveriesReplayRange202ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplayRange202JSONResponse struct {
+	Body    WebhookReplayResult
+	Headers WebhookDeliveriesReplayRange202ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange202JSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplayRange400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookDeliveriesReplayRange400ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange400ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplayRange401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookDeliveriesReplayRange401ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange401ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplayRange403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookDeliveriesReplayRange403ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange403ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplayRange404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookDeliveriesReplayRange404ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange404ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange409ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplayRange409ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookConflict
+	Headers WebhookDeliveriesReplayRange409ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange409ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange422ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplayRange422ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnprocessableContent
+	Headers WebhookDeliveriesReplayRange422ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange422ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookDeliveriesReplayRange429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookDeliveriesReplayRange429ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange429ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplayRange500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookDeliveriesReplayRange500ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange500ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRange503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookDeliveriesReplayRange503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookDeliveriesReplayRange503ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplayRange503ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayRangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesGetRequestObject struct {
+	Id         ResourceId `json:"id"`
+	DeliveryId ResourceId `json:"deliveryId"`
+}
+
+type WebhookDeliveriesGetResponseObject interface {
+	VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error
+}
+
+type WebhookDeliveriesGet200ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesGet200JSONResponse struct {
+	Body    WebhookDeliveryDetail
+	Headers WebhookDeliveriesGet200ResponseHeaders
+}
+
+func (response WebhookDeliveriesGet200JSONResponse) VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesGet400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesGet400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookDeliveriesGet400ResponseHeaders
+}
+
+func (response WebhookDeliveriesGet400ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesGet401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesGet401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookDeliveriesGet401ResponseHeaders
+}
+
+func (response WebhookDeliveriesGet401ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesGet403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesGet403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookDeliveriesGet403ResponseHeaders
+}
+
+func (response WebhookDeliveriesGet403ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesGet404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesGet404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookDeliveriesGet404ResponseHeaders
+}
+
+func (response WebhookDeliveriesGet404ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesGet429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookDeliveriesGet429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookDeliveriesGet429ResponseHeaders
+}
+
+func (response WebhookDeliveriesGet429ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesGet500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesGet500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookDeliveriesGet500ResponseHeaders
+}
+
+func (response WebhookDeliveriesGet500ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesGet503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookDeliveriesGet503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookDeliveriesGet503ResponseHeaders
+}
+
+func (response WebhookDeliveriesGet503ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplayRequestObject struct {
+	Id         ResourceId `json:"id"`
+	DeliveryId ResourceId `json:"deliveryId"`
+}
+
+type WebhookDeliveriesReplayResponseObject interface {
+	VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error
+}
+
+type WebhookDeliveriesReplay202ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplay202JSONResponse struct {
+	Body    WebhookDelivery
+	Headers WebhookDeliveriesReplay202ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay202JSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplay400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplay400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookDeliveriesReplay400ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay400ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplay401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplay401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookDeliveriesReplay401ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay401ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplay403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplay403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookDeliveriesReplay403ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay403ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplay404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplay404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookDeliveriesReplay404ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay404ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplay409ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplay409ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookConflict
+	Headers WebhookDeliveriesReplay409ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay409ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplay429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookDeliveriesReplay429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookDeliveriesReplay429ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay429ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplay500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookDeliveriesReplay500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookDeliveriesReplay500ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay500ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookDeliveriesReplay503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookDeliveriesReplay503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookDeliveriesReplay503ResponseHeaders
+}
+
+func (response WebhookDeliveriesReplay503ApplicationProblemPlusJSONResponse) VisitWebhookDeliveriesReplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDisableRequestObject struct {
+	Id ResourceId `json:"id"`
+}
+
+type WebhookEndpointsDisableResponseObject interface {
+	VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error
+}
+
+type WebhookEndpointsDisable200ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDisable200JSONResponse struct {
+	Body    WebhookEndpoint
+	Headers WebhookEndpointsDisable200ResponseHeaders
+}
+
+func (response WebhookEndpointsDisable200JSONResponse) VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDisable400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDisable400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookEndpointsDisable400ResponseHeaders
+}
+
+func (response WebhookEndpointsDisable400ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDisable401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDisable401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookEndpointsDisable401ResponseHeaders
+}
+
+func (response WebhookEndpointsDisable401ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDisable403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDisable403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookEndpointsDisable403ResponseHeaders
+}
+
+func (response WebhookEndpointsDisable403ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDisable404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDisable404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookEndpointsDisable404ResponseHeaders
+}
+
+func (response WebhookEndpointsDisable404ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDisable429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookEndpointsDisable429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookEndpointsDisable429ResponseHeaders
+}
+
+func (response WebhookEndpointsDisable429ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDisable500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsDisable500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookEndpointsDisable500ResponseHeaders
+}
+
+func (response WebhookEndpointsDisable500ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsDisable503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsDisable503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookEndpointsDisable503ResponseHeaders
+}
+
+func (response WebhookEndpointsDisable503ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsDisableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsEnableRequestObject struct {
+	Id ResourceId `json:"id"`
+}
+
+type WebhookEndpointsEnableResponseObject interface {
+	VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error
+}
+
+type WebhookEndpointsEnable200ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsEnable200JSONResponse struct {
+	Body    WebhookEndpoint
+	Headers WebhookEndpointsEnable200ResponseHeaders
+}
+
+func (response WebhookEndpointsEnable200JSONResponse) VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsEnable400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsEnable400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookEndpointsEnable400ResponseHeaders
+}
+
+func (response WebhookEndpointsEnable400ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsEnable401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsEnable401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookEndpointsEnable401ResponseHeaders
+}
+
+func (response WebhookEndpointsEnable401ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsEnable403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsEnable403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookEndpointsEnable403ResponseHeaders
+}
+
+func (response WebhookEndpointsEnable403ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsEnable404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsEnable404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookEndpointsEnable404ResponseHeaders
+}
+
+func (response WebhookEndpointsEnable404ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsEnable429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookEndpointsEnable429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookEndpointsEnable429ResponseHeaders
+}
+
+func (response WebhookEndpointsEnable429ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsEnable500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsEnable500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookEndpointsEnable500ResponseHeaders
+}
+
+func (response WebhookEndpointsEnable500ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsEnable503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsEnable503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookEndpointsEnable503ResponseHeaders
+}
+
+func (response WebhookEndpointsEnable503ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsEnableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsRotateSecretRequestObject struct {
+	Id ResourceId `json:"id"`
+}
+
+type WebhookEndpointsRotateSecretResponseObject interface {
+	VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error
+}
+
+type WebhookEndpointsRotateSecret200ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsRotateSecret200JSONResponse struct {
+	Body    WebhookEndpointWithSecret
+	Headers WebhookEndpointsRotateSecret200ResponseHeaders
+}
+
+func (response WebhookEndpointsRotateSecret200JSONResponse) VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsRotateSecret400ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsRotateSecret400ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookBadRequest
+	Headers WebhookEndpointsRotateSecret400ResponseHeaders
+}
+
+func (response WebhookEndpointsRotateSecret400ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsRotateSecret401ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsRotateSecret401ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookUnauthorized
+	Headers WebhookEndpointsRotateSecret401ResponseHeaders
+}
+
+func (response WebhookEndpointsRotateSecret401ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsRotateSecret403ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsRotateSecret403ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookForbidden
+	Headers WebhookEndpointsRotateSecret403ResponseHeaders
+}
+
+func (response WebhookEndpointsRotateSecret403ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsRotateSecret404ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsRotateSecret404ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookNotFound
+	Headers WebhookEndpointsRotateSecret404ResponseHeaders
+}
+
+func (response WebhookEndpointsRotateSecret404ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsRotateSecret429ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   int32
+}
+
+type WebhookEndpointsRotateSecret429ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookTooManyRequests
+	Headers WebhookEndpointsRotateSecret429ResponseHeaders
+}
+
+func (response WebhookEndpointsRotateSecret429ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsRotateSecret500ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+}
+
+type WebhookEndpointsRotateSecret500ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookInternalServerError
+	Headers WebhookEndpointsRotateSecret500ResponseHeaders
+}
+
+func (response WebhookEndpointsRotateSecret500ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WebhookEndpointsRotateSecret503ResponseHeaders struct {
+	CacheControl string
+	Pragma       string
+	RetryAfter   *int32
+}
+
+type WebhookEndpointsRotateSecret503ApplicationProblemPlusJSONResponse struct {
+	Body    WebhookServiceUnavailable
+	Headers WebhookEndpointsRotateSecret503ResponseHeaders
+}
+
+func (response WebhookEndpointsRotateSecret503ApplicationProblemPlusJSONResponse) VisitWebhookEndpointsRotateSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Pragma", fmt.Sprint(response.Headers.Pragma))
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
@@ -1202,6 +5045,42 @@ type StrictServerInterface interface {
 
 	// (GET /v1/event-types/{type})
 	EventTypesGet(ctx context.Context, request EventTypesGetRequestObject) (EventTypesGetResponseObject, error)
+
+	// (GET /v1/webhook-endpoints)
+	WebhookEndpointsList(ctx context.Context, request WebhookEndpointsListRequestObject) (WebhookEndpointsListResponseObject, error)
+
+	// (POST /v1/webhook-endpoints)
+	WebhookEndpointsCreate(ctx context.Context, request WebhookEndpointsCreateRequestObject) (WebhookEndpointsCreateResponseObject, error)
+
+	// (DELETE /v1/webhook-endpoints/{id})
+	WebhookEndpointsDelete(ctx context.Context, request WebhookEndpointsDeleteRequestObject) (WebhookEndpointsDeleteResponseObject, error)
+
+	// (GET /v1/webhook-endpoints/{id})
+	WebhookEndpointsGet(ctx context.Context, request WebhookEndpointsGetRequestObject) (WebhookEndpointsGetResponseObject, error)
+
+	// (PATCH /v1/webhook-endpoints/{id})
+	WebhookEndpointsUpdate(ctx context.Context, request WebhookEndpointsUpdateRequestObject) (WebhookEndpointsUpdateResponseObject, error)
+
+	// (GET /v1/webhook-endpoints/{id}/deliveries)
+	WebhookDeliveriesList(ctx context.Context, request WebhookDeliveriesListRequestObject) (WebhookDeliveriesListResponseObject, error)
+
+	// (POST /v1/webhook-endpoints/{id}/deliveries/replay)
+	WebhookDeliveriesReplayRange(ctx context.Context, request WebhookDeliveriesReplayRangeRequestObject) (WebhookDeliveriesReplayRangeResponseObject, error)
+
+	// (GET /v1/webhook-endpoints/{id}/deliveries/{deliveryId})
+	WebhookDeliveriesGet(ctx context.Context, request WebhookDeliveriesGetRequestObject) (WebhookDeliveriesGetResponseObject, error)
+
+	// (POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay)
+	WebhookDeliveriesReplay(ctx context.Context, request WebhookDeliveriesReplayRequestObject) (WebhookDeliveriesReplayResponseObject, error)
+
+	// (POST /v1/webhook-endpoints/{id}/disable)
+	WebhookEndpointsDisable(ctx context.Context, request WebhookEndpointsDisableRequestObject) (WebhookEndpointsDisableResponseObject, error)
+
+	// (POST /v1/webhook-endpoints/{id}/enable)
+	WebhookEndpointsEnable(ctx context.Context, request WebhookEndpointsEnableRequestObject) (WebhookEndpointsEnableResponseObject, error)
+
+	// (POST /v1/webhook-endpoints/{id}/rotate-secret)
+	WebhookEndpointsRotateSecret(ctx context.Context, request WebhookEndpointsRotateSecretRequestObject) (WebhookEndpointsRotateSecretResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -1373,6 +5252,340 @@ func (sh *strictHandler) EventTypesGet(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(EventTypesGetResponseObject); ok {
 		if err := validResponse.VisitEventTypesGetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookEndpointsList operation middleware
+func (sh *strictHandler) WebhookEndpointsList(w http.ResponseWriter, r *http.Request, params WebhookEndpointsListParams) {
+	var request WebhookEndpointsListRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookEndpointsList(ctx, request.(WebhookEndpointsListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookEndpointsList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookEndpointsListResponseObject); ok {
+		if err := validResponse.VisitWebhookEndpointsListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookEndpointsCreate operation middleware
+func (sh *strictHandler) WebhookEndpointsCreate(w http.ResponseWriter, r *http.Request) {
+	var request WebhookEndpointsCreateRequestObject
+
+	var body WebhookEndpointsCreateJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookEndpointsCreate(ctx, request.(WebhookEndpointsCreateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookEndpointsCreate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookEndpointsCreateResponseObject); ok {
+		if err := validResponse.VisitWebhookEndpointsCreateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookEndpointsDelete operation middleware
+func (sh *strictHandler) WebhookEndpointsDelete(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	var request WebhookEndpointsDeleteRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookEndpointsDelete(ctx, request.(WebhookEndpointsDeleteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookEndpointsDelete")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookEndpointsDeleteResponseObject); ok {
+		if err := validResponse.VisitWebhookEndpointsDeleteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookEndpointsGet operation middleware
+func (sh *strictHandler) WebhookEndpointsGet(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	var request WebhookEndpointsGetRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookEndpointsGet(ctx, request.(WebhookEndpointsGetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookEndpointsGet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookEndpointsGetResponseObject); ok {
+		if err := validResponse.VisitWebhookEndpointsGetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookEndpointsUpdate operation middleware
+func (sh *strictHandler) WebhookEndpointsUpdate(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	var request WebhookEndpointsUpdateRequestObject
+
+	request.Id = id
+
+	var body WebhookEndpointsUpdateJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookEndpointsUpdate(ctx, request.(WebhookEndpointsUpdateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookEndpointsUpdate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookEndpointsUpdateResponseObject); ok {
+		if err := validResponse.VisitWebhookEndpointsUpdateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookDeliveriesList operation middleware
+func (sh *strictHandler) WebhookDeliveriesList(w http.ResponseWriter, r *http.Request, id ResourceId, params WebhookDeliveriesListParams) {
+	var request WebhookDeliveriesListRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookDeliveriesList(ctx, request.(WebhookDeliveriesListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookDeliveriesList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookDeliveriesListResponseObject); ok {
+		if err := validResponse.VisitWebhookDeliveriesListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookDeliveriesReplayRange operation middleware
+func (sh *strictHandler) WebhookDeliveriesReplayRange(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	var request WebhookDeliveriesReplayRangeRequestObject
+
+	request.Id = id
+
+	var body WebhookDeliveriesReplayRangeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookDeliveriesReplayRange(ctx, request.(WebhookDeliveriesReplayRangeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookDeliveriesReplayRange")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookDeliveriesReplayRangeResponseObject); ok {
+		if err := validResponse.VisitWebhookDeliveriesReplayRangeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookDeliveriesGet operation middleware
+func (sh *strictHandler) WebhookDeliveriesGet(w http.ResponseWriter, r *http.Request, id ResourceId, deliveryId ResourceId) {
+	var request WebhookDeliveriesGetRequestObject
+
+	request.Id = id
+	request.DeliveryId = deliveryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookDeliveriesGet(ctx, request.(WebhookDeliveriesGetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookDeliveriesGet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookDeliveriesGetResponseObject); ok {
+		if err := validResponse.VisitWebhookDeliveriesGetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookDeliveriesReplay operation middleware
+func (sh *strictHandler) WebhookDeliveriesReplay(w http.ResponseWriter, r *http.Request, id ResourceId, deliveryId ResourceId) {
+	var request WebhookDeliveriesReplayRequestObject
+
+	request.Id = id
+	request.DeliveryId = deliveryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookDeliveriesReplay(ctx, request.(WebhookDeliveriesReplayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookDeliveriesReplay")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookDeliveriesReplayResponseObject); ok {
+		if err := validResponse.VisitWebhookDeliveriesReplayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookEndpointsDisable operation middleware
+func (sh *strictHandler) WebhookEndpointsDisable(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	var request WebhookEndpointsDisableRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookEndpointsDisable(ctx, request.(WebhookEndpointsDisableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookEndpointsDisable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookEndpointsDisableResponseObject); ok {
+		if err := validResponse.VisitWebhookEndpointsDisableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookEndpointsEnable operation middleware
+func (sh *strictHandler) WebhookEndpointsEnable(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	var request WebhookEndpointsEnableRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookEndpointsEnable(ctx, request.(WebhookEndpointsEnableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookEndpointsEnable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookEndpointsEnableResponseObject); ok {
+		if err := validResponse.VisitWebhookEndpointsEnableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WebhookEndpointsRotateSecret operation middleware
+func (sh *strictHandler) WebhookEndpointsRotateSecret(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	var request WebhookEndpointsRotateSecretRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WebhookEndpointsRotateSecret(ctx, request.(WebhookEndpointsRotateSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WebhookEndpointsRotateSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WebhookEndpointsRotateSecretResponseObject); ok {
+		if err := validResponse.VisitWebhookEndpointsRotateSecretResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
