@@ -140,7 +140,10 @@ func NewEnv(ctx context.Context) (_ *Env, err error) {
 	}
 	if e.PG, err = tcpostgres.Run(ctx, PostgresImage,
 		tcpostgres.WithDatabase("postgres"), tcpostgres.WithUsername("postgres"), tcpostgres.WithPassword(pgPassword),
-		tcpostgres.BasicWaitStrategies(), network.WithNetwork([]string{"pg"}, e.Network)); err != nil {
+		tcpostgres.BasicWaitStrategies(),
+		// Many test services share this container. Each has a pool of 10
+		// connections, so the default of 100 is too small.
+		testcontainers.WithCmd("postgres", "-c", "max_connections=500"), network.WithNetwork([]string{"pg"}, e.Network)); err != nil {
 		return nil, fmt.Errorf("PostgreSQL: %w", err)
 	}
 	if e.VK, err = tcvalkey.Run(ctx, ValkeyImage,

@@ -632,7 +632,9 @@ func TestDL_I25_Retention(t *testing.T) {
 	time.Sleep(1200 * time.Millisecond)
 	short := retention.Config{Period: time.Second, Interval: time.Minute, BatchSize: retention.DefaultBatchSize}
 	second := started(t, testserver.WithDB(db), withConfig(func(c *config.Config) { c.Retention.WebhookMessages = short }))
-	eventually(t, 60*time.Second, "the rows are deleted", func() bool {
+	// The interval is 1 minute, the smallest value. The first tick can start
+	// after a random wait, and a row can miss it. The wait covers 2 more ticks.
+	eventually(t, 150*time.Second, "the rows are deleted", func() bool {
 		return count(t, second, `SELECT count(*) FROM webhook_messages`)+count(t, second, `SELECT count(*) FROM webhook_deliveries`)+
 			count(t, second, `SELECT count(*) FROM webhook_attempts`) == 0
 	})
