@@ -19,7 +19,8 @@ linters:
   settings:
     depguard:
       rules:
-        # The domain imports the standard library and the JSON Schema library.
+        # The domain imports the standard library, the JSON Schema library, and the
+        # two pure packages of platform-go for the address rules and the CEL filter.
         domain-stdlib-only:
           list-mode: strict
           files:
@@ -28,6 +29,8 @@ linters:
           allow:
             - $gostd
             - github.com/santhosh-tekuri/jsonschema/v6
+            - github.com/techorionai/constellation-platform-go/egress
+            - github.com/techorionai/constellation-platform-go/celexpr
         # A port imports the domain only.
         ports-domain-only:
           files:

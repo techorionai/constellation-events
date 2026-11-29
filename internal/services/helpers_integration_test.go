@@ -14,6 +14,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/techorionai/constellation-platform-go/clients/events"
 	"github.com/techorionai/constellation-platform-go/eventtypes"
 
@@ -66,12 +67,34 @@ func registration(app string, types ...typ) []byte {
 
 func registerPath(app string) string { return "/v1/event-type-registrations/" + app }
 
-// started starts a service and waits until it is ready.
+// started starts a service and waits until it is ready. It also waits until the
+// relays published the rows of the own registration, so that a test that reads
+// a stream after the start does not see them.
 func started(t *testing.T, opts ...testserver.Option) *testserver.Server {
 	t.Helper()
 	srv := env.Start(t, opts...)
 	srv.WaitReady(t)
+	settleRelays(srv)
 	return srv
+}
+
+// settleRelays waits until no row of the audit outbox and of the event outbox is
+// unpublished. It gives up after 10 seconds without a failure.
+func settleRelays(srv *testserver.Server) {
+	conn, err := pgx.Connect(context.Background(), srv.DB.URL.Reveal())
+	if err != nil {
+		return
+	}
+	defer func() { _ = conn.Close(context.Background()) }()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		var n int
+		if err := conn.QueryRow(context.Background(), `SELECT (SELECT count(*) FROM platform_audit_outbox WHERE published_at IS NULL)
+			+ (SELECT count(*) FROM platform_outbox WHERE published_at IS NULL)`).Scan(&n); err != nil || n == 0 {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 // register sends a registration of the client for its own app.

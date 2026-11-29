@@ -122,7 +122,7 @@ func TestI12_ParallelStart(t *testing.T) {
 	if err := conn.QueryRow(context.Background(), `SELECT count(*), max(version), bool_or(dirty) FROM schema_migrations`).Scan(&rows, &version, &dirty); err != nil {
 		t.Fatal(err)
 	}
-	if rows != 1 || version != 1 || dirty {
+	if rows != 1 || version != 2 || dirty {
 		t.Fatalf("schema_migrations: rows = %d, version = %d, dirty = %v", rows, version, dirty)
 	}
 }
@@ -144,15 +144,22 @@ func TestI15_BodyTooLarge(t *testing.T) {
 
 func assertEmptyCatalog(t *testing.T, srv *testserver.Server) {
 	t.Helper()
-	if n := len(listTypes(t, srv, "?includeRemoved=true").Items); n != 0 {
-		t.Fatalf("the catalog has %d types, want 0", n)
+	// The catalog has the 6 types of the app events and no other type.
+	for _, it := range listTypes(t, srv, "?includeRemoved=true").Items {
+		if it.App != "events" {
+			t.Fatalf("the catalog has the type %s of the app %s, want only the app events", it.Type, it.App)
+		}
 	}
 	var page struct {
-		Items []json.RawMessage `json:"items"`
+		Items []struct {
+			Registration struct {
+				App string `json:"app"`
+			} `json:"registration"`
+		} `json:"items"`
 	}
 	read(t, srv, "reader-svc", "/v1/event-type-registrations").JSON(t, &page)
-	if len(page.Items) != 0 {
-		t.Fatalf("the catalog has %d registrations, want 0", len(page.Items))
+	if len(page.Items) != 1 || page.Items[0].Registration.App != "events" {
+		t.Fatalf("the catalog has %d registrations, want only the app events", len(page.Items))
 	}
 }
 
@@ -311,8 +318,8 @@ func TestI22_RegistrationPages(t *testing.T) {
 		}
 		path = "/v1/event-type-registrations?pageSize=10&pageToken=" + page.NextPageToken
 	}
-	if fmt.Sprint(apps) != "[crm helpdesk sales]" {
-		t.Fatalf("apps = %v, want [crm helpdesk sales]", apps)
+	if fmt.Sprint(apps) != "[crm events helpdesk sales]" {
+		t.Fatalf("apps = %v, want [crm events helpdesk sales]", apps)
 	}
 	resp := read(t, srv, "reader-svc", "/v1/event-types?pageToken="+firstToken)
 	if resp.Status != http.StatusBadRequest || resp.Code(t) != "invalid_page_token" {

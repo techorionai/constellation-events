@@ -42,6 +42,14 @@ type Deps struct {
 	GetEventType      executor.ExecutorWithReturn[queries.GetEventType, domain.StoredType]
 	ListRegistrations executor.ExecutorWithReturn[queries.ListRegistrations, queries.ListRegistrationsResult]
 	GetRegistration   executor.ExecutorWithReturn[queries.GetRegistration, domain.StoredRegistration]
+	CreateEndpoint    executor.ExecutorWithReturn[commands.CreateWebhookEndpoint, commands.WebhookEndpointWithSecret]
+	UpdateEndpoint    executor.ExecutorWithReturn[commands.UpdateWebhookEndpoint, domain.WebhookEndpoint]
+	DeleteEndpoint    executor.ExecutorWithReturn[commands.EndpointRef, struct{}]
+	EnableEndpoint    executor.ExecutorWithReturn[commands.EndpointRef, domain.WebhookEndpoint]
+	DisableEndpoint   executor.ExecutorWithReturn[commands.EndpointRef, domain.WebhookEndpoint]
+	RotateEndpoint    executor.ExecutorWithReturn[commands.EndpointRef, commands.WebhookEndpointWithSecret]
+	GetEndpoint       executor.ExecutorWithReturn[queries.GetWebhookEndpoint, domain.WebhookEndpoint]
+	ListEndpoints     executor.ExecutorWithReturn[queries.ListWebhookEndpoints, queries.ListWebhookEndpointsResult]
 	// MaxBodyBytes is the largest body of a registration.
 	MaxBodyBytes int64
 	// Verifier checks the bearer token of each /v1 request. Scopes gives the
@@ -54,6 +62,10 @@ type Deps struct {
 	// denies. The server calls it before RequireScopes sends the 403. A nil
 	// value writes no entry.
 	AuditDenied func(ctx context.Context, p auth.Principal, app string)
+	// AuditDeniedEndpoint writes the audit entry of a write request on an
+	// endpoint route that the scope check denies. The target is the path ID. A
+	// nil value writes no entry.
+	AuditDeniedEndpoint func(ctx context.Context, p auth.Principal, action, targetID string)
 }
 
 // New makes the server.
@@ -78,10 +90,11 @@ func (s *Server) Handler() http.Handler {
 		RequestErrorHandlerFunc:  s.requestError,
 		ResponseErrorHandlerFunc: s.responseError,
 	})
-	return gen.HandlerWithOptions(strict, gen.StdHTTPServerOptions{
+	router := gen.HandlerWithOptions(strict, gen.StdHTTPServerOptions{
 		ErrorHandlerFunc: s.requestError,
 		Middlewares:      []gen.MiddlewareFunc{s.protect},
 	})
+	return noStore(router)
 }
 
 // protect runs the token check on the /v1 routes. The route pattern gives the
@@ -100,6 +113,9 @@ func (s *Server) protect(next http.Handler) http.Handler {
 			return
 		}
 		inner := auth.RequireScopes(scopes...)(next)
+		if action, ok := endpointActions[r.Pattern]; ok {
+			inner = s.auditDeniedEndpoint(scopes, action, auth.RequireScopes(scopes...)(s.readEndpointBody(r.Pattern, next)))
+		}
 		if r.Pattern == registerPattern {
 			inner = s.auditDenied(scopes, auth.RequireScopes(scopes...)(s.decodeRegisterBody(next)))
 		}

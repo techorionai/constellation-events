@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"testing"
@@ -14,6 +15,7 @@ import (
 
 // R5: the error classes 08 and 53 and the codes 57P01 to 57P03 mean that the
 // store is not available. Another code is a failure of the service.
+// U2: a wrapped ErrConnClosed is unavailable. A canceled context is not.
 func TestWrapUnavailableCodes(t *testing.T) {
 	cases := map[string]bool{
 		"08000": true, "08006": true, "08001": true,
@@ -30,6 +32,7 @@ func TestWrapUnavailableCodes(t *testing.T) {
 	for name, err := range map[string]error{
 		"closed network": net.ErrClosed, "end of stream": io.ErrUnexpectedEOF,
 		"timeout": context.DeadlineExceeded, "connect": &pgconn.ConnectError{},
+		"conn closed": fmt.Errorf("wrapped: %w", pgconn.ErrConnClosed),
 	} {
 		if !errors.Is(wrap("op", err), registrations.ErrUnavailable) || !(&Registrations{}).Unavailable(err) {
 			t.Errorf("%s must be unavailable", name)

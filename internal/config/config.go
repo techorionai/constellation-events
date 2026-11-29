@@ -19,6 +19,7 @@ import (
 	platformconfig "github.com/techorionai/constellation-platform-go/config"
 	"github.com/techorionai/constellation-platform-go/health"
 	"github.com/techorionai/constellation-platform-go/retention"
+	"github.com/techorionai/constellation-platform-go/secrets"
 )
 
 // Prefix is the prefix of all environment variables of the service.
@@ -59,6 +60,8 @@ type HTTP struct {
 // Retention is the config of the retention jobs of the audit outbox and the
 // audit stream. The default period of each job is 7 days.
 type Retention struct {
+	Outbox      retention.Config `envPrefix:"OUTBOX__"`
+	EventStream retention.Config `envPrefix:"EVENT_STREAM__"`
 	AuditOutbox retention.Config `envPrefix:"AUDIT_OUTBOX__"`
 	AuditStream retention.Config `envPrefix:"AUDIT_STREAM__"`
 }
@@ -132,6 +135,8 @@ type Config struct {
 	Lag          Lag               `envPrefix:"LAG__"`
 	Retention    Retention         `envPrefix:"RETENTION__"`
 	Audit        Audit             `envPrefix:"AUDIT__"`
+	Secrets      secrets.Config    `envPrefix:"SECRETS__"`
+	Webhooks     Webhooks          `envPrefix:"WEBHOOKS__"`
 	MaxBodyBytes int64             `env:"MAX_BODY_BYTES" envDefault:"4194304"`
 }
 
@@ -165,6 +170,13 @@ func (c Config) Validate() error {
 	if c.Audit.RefusedLimitPerMinute < 1 || c.Audit.RefusedLimitPerMinute > MaxRefusedLimitPerMinute {
 		errs = append(errs, fmt.Errorf("%sAUDIT__REFUSED_LIMIT_PER_MINUTE: must be from 1 to %d", Prefix, MaxRefusedLimitPerMinute))
 	}
+	if err := c.Retention.Outbox.Validate(); err != nil {
+		errs = append(errs, fmt.Errorf("%sRETENTION__OUTBOX__*: %w", Prefix, err))
+	}
+	if err := c.Retention.EventStream.Validate(); err != nil {
+		errs = append(errs, fmt.Errorf("%sRETENTION__EVENT_STREAM__*: %w", Prefix, err))
+	}
+	errs = append(errs, c.Webhooks.validate()...)
 	if err := c.Retention.AuditOutbox.Validate(); err != nil {
 		errs = append(errs, fmt.Errorf("%sRETENTION__AUDIT_OUTBOX__*: %w", Prefix, err))
 	}

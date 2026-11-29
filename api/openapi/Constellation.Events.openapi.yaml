@@ -5,7 +5,9 @@ info:
     The events service API. Services register their event types with it.
     Clients read the central event catalog through it.
     Events do not go through this service. They go through the outbox and the Valkey streams.
-    The audience of the service is `events`. The register operation needs a token with the single audience `events`.
+    The audience of the service is `events`. The register operation and each webhook operation need a token with the single audience `events`.
+    The webhook operations manage the endpoints of outgoing webhooks, the delivery log, and replays.
+    The event types of the service are in `services/events/events/event-types.json`.
     The permission manifest of the service is in `services/events/manifest.json`.
   version: 0.0.0
 tags: []
@@ -392,6 +394,2506 @@ paths:
                 $ref: '#/components/schemas/ServiceUnavailable'
       x-required-scopes:
         - events:catalog:read
+  /v1/webhook-endpoints:
+    post:
+      operationId: WebhookEndpoints_create
+      description: |-
+        Create an endpoint. It is enabled. The response is 201 and has the `secret`. The service shows the secret only once.
+        The secret has the form `whsec_` and the standard base64 of 32 random bytes.
+        Error codes of `UnprocessableContent`: `invalid_webhook_url` (`/url`) for a URL that is not an absolute URL,
+        has a scheme other than `https` (or `http` when the operator allows it), has user info or a fragment, or has more than 2048 characters.
+        `webhook_url_refused` (`/url`) for an IP literal in a refused range, or for the name `localhost` or a name under `.localhost`.
+        The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+        The service checks the address again at each connection, as "Address rules" in `docs/conventions.md` says.
+        A host that is not a DNS name or a canonical IP literal gives 422 `invalid_webhook_url`.
+        `unknown_event_type` (`/eventTypes/<i>`) for a type that is not in the catalog.
+        `invalid_filter` (`/filter`) for a CEL filter that does not compile. The `FieldError.message` has the compiler message with a maximum of 512 characters.
+        `limit_exceeded` for more endpoints than the maximum. `validation_failed` for other errors.
+        The operation writes an audit entry with the action `events:webhook_endpoint:create`.
+        A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+        The entries have no secret and no URL.
+        The service publishes the event `events.webhook_endpoint.created`.
+      parameters: []
+      responses:
+        '201':
+          description: A 201 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointWithSecret'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '422':
+          description: The request is well formed, but the service cannot process its content. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnprocessableContent'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookEndpointCreate'
+      x-required-scopes:
+        - events:webhook_endpoint:write
+    get:
+      operationId: WebhookEndpoints_list
+      description: |-
+        List the endpoints in the order of `createdAt` descending, then `id` descending. Each item has the `url` but not the secret.
+        A bad page token gives 400 `invalid_page_token`.
+      parameters:
+        - $ref: '#/components/parameters/CursorPageParams.pageToken'
+        - $ref: '#/components/parameters/CursorPageParams.pageSize'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointPage'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_endpoint:read
+  /v1/webhook-endpoints/{id}:
+    get:
+      operationId: WebhookEndpoints_get
+      description: |-
+        Get one endpoint. It does not have the secret. It has the `url`, which can hold a token of the receiver.
+        An `{id}` value that does not exist gives 404 `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_endpoint:read
+    patch:
+      operationId: WebhookEndpoints_update
+      description: |-
+        Change an endpoint. A field that is not in the body does not change. `null` for `description` or `filter` deletes the value.
+        The error codes of `UnprocessableContent` are the codes of `create`.
+        An update with no real change gives 200, writes no audit entry, and writes no event.
+        A change writes an audit entry with the action `events:webhook_endpoint:update` and the names of the changed fields.
+        It publishes the event `events.webhook_endpoint.updated`. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+        The entries have no secret and no URL.
+        Error code of `NotFound`: `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '422':
+          description: The request is well formed, but the service cannot process its content. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnprocessableContent'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookEndpointUpdate'
+      x-required-scopes:
+        - events:webhook_endpoint:write
+    delete:
+      operationId: WebhookEndpoints_delete
+      description: |-
+        Delete an endpoint and its deliveries.
+        The operation writes an audit entry with the action `events:webhook_endpoint:delete`. A 403 writes an entry with the result `denied`.
+        It publishes the event `events.webhook_endpoint.deleted`.
+        Error code of `NotFound`: `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '204':
+          description: A 204 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_endpoint:write
+  /v1/webhook-endpoints/{id}/deliveries:
+    get:
+      operationId: WebhookDeliveries_list
+      description: |-
+        List the deliveries of an endpoint in the order of `createdAt` descending, then `id` descending.
+        The filters are `status`, `from`, and `to`. `from` and `to` filter `createdAt`. They have the rules of "Time range filters" in `docs/conventions.md`.
+        A `from` that is not before `to` gives 400 `invalid_parameter`.
+        No delivery has a response body of the receiver. The list does not show a delivery after the retention period.
+        An invalid filter gives 400 `invalid_parameter`. A bad page token gives 400 `invalid_page_token`.
+        Error code of `NotFound`: `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+        - $ref: '#/components/parameters/CursorPageParams.pageToken'
+        - $ref: '#/components/parameters/CursorPageParams.pageSize'
+        - $ref: '#/components/parameters/WebhookDeliveryFilters.status'
+        - $ref: '#/components/parameters/WebhookDeliveryFilters.from'
+        - $ref: '#/components/parameters/WebhookDeliveryFilters.to'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDeliveryPage'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_delivery:read
+  /v1/webhook-endpoints/{id}/deliveries/replay:
+    post:
+      operationId: WebhookDeliveries_replayRange
+      description: |-
+        Replay the deliveries of a time range. `from` and `to` filter `createdAt`. `from` is inclusive and `to` is exclusive.
+        `statuses` has the default `["dead"]`. The values are `dead` and `succeeded`.
+        A `from` that is not before `to` gives 422 `validation_failed` with the pointer `/from`.
+        A disabled endpoint gives 409 `webhook_endpoint_disabled` and changes nothing.
+        The response is 202 with `count`. More than 10000 matched deliveries give 422 `replay_range_too_large` and change nothing.
+        The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+        A 422 writes an entry with the result `invalid`.
+        Error code of `NotFound`: `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '202':
+          description: A 202 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookReplayResult'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '409':
+          description: The request conflicts with the state of the resource. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookConflict'
+        '422':
+          description: The request is well formed, but the service cannot process its content. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnprocessableContent'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookReplayRange'
+      x-required-scopes:
+        - events:webhook_delivery:replay
+  /v1/webhook-endpoints/{id}/deliveries/{deliveryId}:
+    get:
+      operationId: WebhookDeliveries_get
+      description: |-
+        Get one delivery with its attempts and the event. A maximum of 100 attempts. No field has the response body of the receiver.
+        The event has its `data`. The permission `events:webhook_delivery:read` gives access to the `data` of the events of the endpoint.
+        A delivery of another endpoint, of a deleted endpoint, or after the retention period gives 404 `webhook_delivery_not_found`.
+        An endpoint that does not exist gives 404 `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+        - name: deliveryId
+          in: path
+          required: true
+          description: ID of the delivery.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDeliveryDetail'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_delivery:read
+  /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay:
+    post:
+      operationId: WebhookDeliveries_replay
+      description: |-
+        Replay one delivery. The response is 202 with the delivery. The service sets the delivery to `pending` and starts a new age window.
+        A `pending` or `sending` delivery gives 409 `webhook_delivery_in_progress`. A disabled endpoint gives 409 `webhook_endpoint_disabled`.
+        The `webhook-id` of the replay is the same as for the first attempt. The receiver must delete duplicates by `webhook-id`.
+        The operation writes an audit entry with the action `events:webhook_delivery:replay`. A 403 writes an entry with the result `denied`.
+        Error codes of `NotFound`: `webhook_endpoint_not_found` and `webhook_delivery_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+        - name: deliveryId
+          in: path
+          required: true
+          description: ID of the delivery.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '202':
+          description: A 202 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDelivery'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '409':
+          description: The request conflicts with the state of the resource. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookConflict'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_delivery:replay
+  /v1/webhook-endpoints/{id}/disable:
+    post:
+      operationId: WebhookEndpoints_disable
+      description: |-
+        Disable an endpoint. `disabledReason` is `admin`. The service stops new deliveries to it. A disabled endpoint stays disabled (200, no change).
+        The operation writes an audit entry with the action `events:webhook_endpoint:disable`. A 403 writes an entry with the result `denied`.
+        It publishes the event `events.webhook_endpoint.disabled` with the reason `admin`.
+        Error code of `NotFound`: `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_endpoint:write
+  /v1/webhook-endpoints/{id}/enable:
+    post:
+      operationId: WebhookEndpoints_enable
+      description: |-
+        Enable an endpoint. This also clears `disabledReason`, `disabledAt`, and `failingSince`. An enabled endpoint stays enabled (200, no change).
+        The operation writes an audit entry with the action `events:webhook_endpoint:enable`. A 403 writes an entry with the result `denied`.
+        It publishes the event `events.webhook_endpoint.enabled`.
+        Error code of `NotFound`: `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_endpoint:write
+  /v1/webhook-endpoints/{id}/rotate-secret:
+    post:
+      operationId: WebhookEndpoints_rotateSecret
+      description: |-
+        Make a new secret. The response has the new `secret`. The service shows it only once.
+        During the grace time (default 24 hours), the service signs with the new and the old secret. `previousSecretExpiresAt` gives the end.
+        The operation writes an audit entry with the action `events:webhook_endpoint:rotate_secret`. The entry has no secret.
+        A 403 writes an entry with the result `denied`.
+        It publishes the event `events.webhook_endpoint.secret_rotated`.
+        Error code of `NotFound`: `webhook_endpoint_not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the endpoint.
+          schema:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointWithSecret'
+        '400':
+          description: The request is not valid. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookBadRequest'
+        '401':
+          description: The request has no valid credentials. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookUnauthorized'
+        '403':
+          description: The principal does not have the permission. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookForbidden'
+        '404':
+          description: The webhook endpoint does not exist. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookNotFound'
+        '429':
+          description: The client sent too many requests. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before the next request.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookTooManyRequests'
+        '500':
+          description: The service has an internal error. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookInternalServerError'
+        '503':
+          description: The service is not available. The response has the no-store headers.
+          headers:
+            Retry-After:
+              required: false
+              description: Seconds to wait before the next request. Optional.
+              schema:
+                type: integer
+                format: int32
+                minimum: 0
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WebhookServiceUnavailable'
+      x-required-scopes:
+        - events:webhook_endpoint:write
 security:
   - BearerAuth: []
 components:
@@ -437,6 +2939,32 @@ components:
       schema:
         type: string
         maxLength: 1024
+      explode: false
+    WebhookDeliveryFilters.from:
+      name: from
+      in: query
+      required: false
+      description: Show only deliveries with `createdAt` at or after this time (inclusive). It filters `createdAt`.
+      schema:
+        type: string
+        format: date-time
+      explode: false
+    WebhookDeliveryFilters.status:
+      name: status
+      in: query
+      required: false
+      description: Show only deliveries with this status.
+      schema:
+        $ref: '#/components/schemas/WebhookDeliveryStatus'
+      explode: false
+    WebhookDeliveryFilters.to:
+      name: to
+      in: query
+      required: false
+      description: Show only deliveries with `createdAt` before this time (exclusive). It filters `createdAt`.
+      schema:
+        type: string
+        format: date-time
       explode: false
   schemas:
     AppKey:
@@ -509,6 +3037,84 @@ components:
           type: string
           description: Token for the next page. No value means that this is the last page.
       description: One page of catalog event types.
+    CloudEventEnvelope:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+        - actor
+        - actortype
+      properties:
+        specversion:
+          type: string
+          enum:
+            - '1.0'
+          description: CloudEvents version.
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event. Unique for each `source`.
+        source:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: uri-reference
+          description: URI reference of the service that made the event, for example `/helpdesk`.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        time:
+          type: string
+          format: date-time
+          description: Time when the event happened.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: ID of the resource, for example the ticket ID.
+        datacontenttype:
+          type: string
+          enum:
+            - application/json
+          description: Media type of `data`.
+        dataschema:
+          type: string
+          format: uri
+          description: URI of the schema of `data`.
+        data:
+          type: object
+          additionalProperties: {}
+          description: Data of the event.
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `sub` of the token: the ID of the principal.'
+        actortype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `actor`.
+        act:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `act` of the token: the agent that acts for the user.'
+        acttype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+        traceparent:
+          type: string
+          pattern: ^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$
+          description: W3C trace context (CloudEvents distributed tracing extension).
+      description: A CloudEvent when the type of `data` is not known.
     Conflict:
       type: object
       allOf:
@@ -521,6 +3127,11 @@ components:
       description: |-
         The request body is larger than the limit of the service. The code is `content_too_large`.
         The operator of the service sets the limit.
+    EventResourceId:
+      type: string
+      pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      format: uuid
+      description: A UUID in lowercase text form. The pattern is RE2 syntax.
     EventType:
       type: string
       maxLength: 128
@@ -638,6 +3249,14 @@ components:
       description: |-
         Key of a permission in the form `<app>:<resource>:<action>`, for example `helpdesk:ticket:write`.
         The only exception is `identity:admin`, the permission of full administration of the identity service.
+    PrincipalType:
+      type: string
+      enum:
+        - user
+        - agent
+        - service
+        - workflow
+      description: Type of a principal.
     Problem:
       type: object
       required:
@@ -724,6 +3343,11 @@ components:
           type: string
           description: Token for the next page. No value means that this is the last page.
       description: One page of registrations.
+    ResourceId:
+      type: string
+      pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      format: uuid
+      description: A UUID in lowercase text form. The pattern is RE2 syntax.
     ServiceUnavailable:
       type: object
       allOf:
@@ -744,6 +3368,1479 @@ components:
       allOf:
         - $ref: '#/components/schemas/Problem'
       description: The request is well formed, but the server cannot process its content.
+    WebhookAttempt:
+      type: object
+      required:
+        - number
+        - startedAt
+        - durationMs
+        - trigger
+      properties:
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Number of the attempt, from 1.
+        startedAt:
+          type: string
+          format: date-time
+          description: Start time of the attempt.
+        durationMs:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Duration in milliseconds.
+        statusCode:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+          description: HTTP status. Absent if the attempt had no response.
+        errorKind:
+          allOf:
+            - $ref: '#/components/schemas/WebhookErrorKind'
+          description: Kind of the error. Absent if the attempt had no error.
+        trigger:
+          allOf:
+            - $ref: '#/components/schemas/WebhookAttemptTrigger'
+          description: What started the attempt.
+      description: One attempt of a delivery.
+    WebhookAttemptTrigger:
+      type: string
+      enum:
+        - auto
+        - replay
+      description: What started an attempt.
+    WebhookBadRequest:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The request is not valid. The response has the no-store headers.
+    WebhookConflict:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The request conflicts with the state of the resource. The response has the no-store headers.
+    WebhookDelivery:
+      type: object
+      required:
+        - id
+        - endpointId
+        - messageId
+        - eventId
+        - eventSource
+        - eventType
+        - eventTime
+        - status
+        - attemptCount
+        - createdAt
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: ID of the delivery.
+        endpointId:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: ID of the endpoint.
+        messageId:
+          type: string
+          pattern: ^msg_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+          description: 'Value of the header `webhook-id`: `msg_` and the UUID of the message.'
+        eventId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event (`id` of the CloudEvent).
+        eventSource:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: '`source` of the event.'
+        eventType:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        eventTime:
+          type: string
+          format: date-time
+          description: Time of the event.
+        status:
+          allOf:
+            - $ref: '#/components/schemas/WebhookDeliveryStatus'
+          description: Status of the delivery.
+        attemptCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Count of the attempts.
+        nextAttemptAt:
+          type: string
+          format: date-time
+          description: Time of the next attempt. Absent if no attempt is planned.
+        lastStatusCode:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+          description: HTTP status of the last attempt. Absent if the last attempt had no response.
+        lastErrorKind:
+          allOf:
+            - $ref: '#/components/schemas/WebhookErrorKind'
+          description: Kind of the error of the last attempt. Absent if the last attempt had no error.
+        createdAt:
+          type: string
+          format: date-time
+          description: Time of creation.
+        completedAt:
+          type: string
+          format: date-time
+          description: Time at which the delivery became `succeeded` or `dead`. Absent while the delivery is open.
+      description: One delivery of one event to one endpoint. It has no response body of the receiver.
+    WebhookDeliveryDetail:
+      type: object
+      required:
+        - id
+        - endpointId
+        - messageId
+        - eventId
+        - eventSource
+        - eventType
+        - eventTime
+        - status
+        - attemptCount
+        - createdAt
+        - attempts
+        - event
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: ID of the delivery.
+        endpointId:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: ID of the endpoint.
+        messageId:
+          type: string
+          pattern: ^msg_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+          description: 'Value of the header `webhook-id`: `msg_` and the UUID of the message.'
+        eventId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event (`id` of the CloudEvent).
+        eventSource:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: '`source` of the event.'
+        eventType:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        eventTime:
+          type: string
+          format: date-time
+          description: Time of the event.
+        status:
+          allOf:
+            - $ref: '#/components/schemas/WebhookDeliveryStatus'
+          description: Status of the delivery.
+        attemptCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Count of the attempts.
+        nextAttemptAt:
+          type: string
+          format: date-time
+          description: Time of the next attempt. Absent if no attempt is planned.
+        lastStatusCode:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+          description: HTTP status of the last attempt. Absent if the last attempt had no response.
+        lastErrorKind:
+          allOf:
+            - $ref: '#/components/schemas/WebhookErrorKind'
+          description: Kind of the error of the last attempt. Absent if the last attempt had no error.
+        createdAt:
+          type: string
+          format: date-time
+          description: Time of creation.
+        completedAt:
+          type: string
+          format: date-time
+          description: Time at which the delivery became `succeeded` or `dead`. Absent while the delivery is open.
+        attempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookAttempt'
+          maxItems: 100
+          description: The attempts, a maximum of 100.
+        event:
+          allOf:
+            - $ref: '#/components/schemas/CloudEventEnvelope'
+          description: |-
+            The event as the service sends it. It has the `data` of the event, which can hold personal data.
+            A holder of `events:webhook_delivery:read` gets the `data` of each event of the endpoint.
+      description: A delivery with its attempts and the event. It has no response body of the receiver.
+    WebhookDeliveryPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookDelivery'
+          description: Items of the page.
+        nextPageToken:
+          type: string
+          description: Token for the next page. No value means that this is the last page.
+      description: One page of deliveries.
+    WebhookDeliveryStatus:
+      type: string
+      enum:
+        - pending
+        - sending
+        - succeeded
+        - dead
+      description: 'Status of a delivery. `pending`: waits for a send. `sending`: a send is in progress. `succeeded`: the receiver gave 2xx. `dead`: the service stopped the retries.'
+    WebhookDisabledReason:
+      type: string
+      enum:
+        - admin
+        - failing
+        - gone
+      description: 'Why an endpoint is disabled. `admin`: an admin disabled it. `failing`: the service disabled it after failures with no success. `gone`: the receiver gave 410.'
+    WebhookEndpoint:
+      type: object
+      required:
+        - id
+        - url
+        - eventTypes
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: ID of the endpoint.
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: URL of the receiver. It has the form `https://` and a host. It can hold a token of the receiver. The service returns it in full to a holder of `events:webhook_endpoint:read`.
+        description:
+          type: string
+          maxLength: 256
+          description: Description. It is untrusted text from an admin. A consumer must escape it.
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          description: Event types that the service sends to the endpoint.
+        filter:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: |-
+            CEL filter over the event. The service limits it to 4096 bytes. An event is sent only if the result is `true`.
+            The limits of the parser, the cost, and the time, and the rule for an evaluation error, are in "CEL filter" of "Outgoing webhooks" in `docs/conventions.md`.
+        enabled:
+          type: boolean
+          description: True if the service sends events to the endpoint.
+        disabledReason:
+          allOf:
+            - $ref: '#/components/schemas/WebhookDisabledReason'
+          description: Why the endpoint is disabled. Absent if the endpoint is enabled.
+        disabledAt:
+          type: string
+          format: date-time
+          description: Time at which the endpoint was disabled. Absent if the endpoint is enabled.
+        failingSince:
+          type: string
+          format: date-time
+          description: Time of the first failed delivery of the current failure series. Absent if no failure series is open.
+        secretRotatedAt:
+          type: string
+          format: date-time
+          description: Time of the last secret rotation. Absent if the secret never rotated.
+        previousSecretExpiresAt:
+          type: string
+          format: date-time
+          description: End of the grace time after a rotation. Until this time, the service signs with the old secret too.
+        revision:
+          type: integer
+          format: int32
+          description: Version of the endpoint. It increases with each change.
+        createdAt:
+          type: string
+          format: date-time
+          description: Time of creation.
+        updatedAt:
+          type: string
+          format: date-time
+          description: Time of the last change.
+      description: |-
+        A webhook endpoint. The service sends the selected events to its URL.
+        The `url` can hold a token of the receiver. Each response with this model has the no-store headers.
+        The get and list operations return the `url` to a holder of `events:webhook_endpoint:read`.
+        This model never has the `secret`. A response of get or list with a `secret` is not valid.
+      not:
+        properties:
+          secret: {}
+        required:
+          - secret
+    WebhookEndpointChangedField:
+      type: string
+      enum:
+        - url
+        - description
+        - eventTypes
+        - filter
+      description: Fields of an endpoint that the event `events.webhook_endpoint.updated` can name.
+    WebhookEndpointCreate:
+      type: object
+      required:
+        - url
+        - eventTypes
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: URL of the receiver.
+        description:
+          type: string
+          maxLength: 256
+          description: Description.
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          description: Event types to send.
+        filter:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: CEL filter.
+      description: Request to create an endpoint. The endpoint is enabled.
+    WebhookEndpointCreatedData:
+      type: object
+      required:
+        - endpointId
+      properties:
+        endpointId:
+          allOf:
+            - $ref: '#/components/schemas/EventResourceId'
+          description: ID of the endpoint.
+      description: Data of the event `events.webhook_endpoint.created`. It has no URL and no description.
+    WebhookEndpointCreatedEvent:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+        - actor
+        - actortype
+      properties:
+        specversion:
+          type: string
+          enum:
+            - '1.0'
+          description: CloudEvents version.
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event. Unique for each `source`.
+        source:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: uri-reference
+          description: URI reference of the service that made the event, for example `/helpdesk`.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        time:
+          type: string
+          format: date-time
+          description: Time when the event happened.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: ID of the resource, for example the ticket ID.
+        datacontenttype:
+          type: string
+          enum:
+            - application/json
+          description: Media type of `data`.
+        dataschema:
+          type: string
+          format: uri
+          description: URI of the schema of `data`.
+        data:
+          allOf:
+            - $ref: '#/components/schemas/WebhookEndpointCreatedData'
+          description: Data of the event.
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `sub` of the token: the ID of the principal.'
+        actortype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `actor`.
+        act:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `act` of the token: the agent that acts for the user.'
+        acttype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+        traceparent:
+          type: string
+          pattern: ^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$
+          description: W3C trace context (CloudEvents distributed tracing extension).
+      description: The event `events.webhook_endpoint.created`. The `subject` is `webhook-endpoints/<id>`.
+    WebhookEndpointDeletedData:
+      type: object
+      required:
+        - endpointId
+      properties:
+        endpointId:
+          allOf:
+            - $ref: '#/components/schemas/EventResourceId'
+          description: ID of the endpoint.
+      description: Data of the event `events.webhook_endpoint.deleted`.
+    WebhookEndpointDeletedEvent:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+        - actor
+        - actortype
+      properties:
+        specversion:
+          type: string
+          enum:
+            - '1.0'
+          description: CloudEvents version.
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event. Unique for each `source`.
+        source:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: uri-reference
+          description: URI reference of the service that made the event, for example `/helpdesk`.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        time:
+          type: string
+          format: date-time
+          description: Time when the event happened.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: ID of the resource, for example the ticket ID.
+        datacontenttype:
+          type: string
+          enum:
+            - application/json
+          description: Media type of `data`.
+        dataschema:
+          type: string
+          format: uri
+          description: URI of the schema of `data`.
+        data:
+          allOf:
+            - $ref: '#/components/schemas/WebhookEndpointDeletedData'
+          description: Data of the event.
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `sub` of the token: the ID of the principal.'
+        actortype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `actor`.
+        act:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `act` of the token: the agent that acts for the user.'
+        acttype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+        traceparent:
+          type: string
+          pattern: ^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$
+          description: W3C trace context (CloudEvents distributed tracing extension).
+      description: The event `events.webhook_endpoint.deleted`. The `subject` is `webhook-endpoints/<id>`.
+    WebhookEndpointDisabledData:
+      type: object
+      required:
+        - endpointId
+        - reason
+      properties:
+        endpointId:
+          allOf:
+            - $ref: '#/components/schemas/EventResourceId'
+          description: ID of the endpoint.
+        reason:
+          allOf:
+            - $ref: '#/components/schemas/WebhookEndpointDisabledReason'
+          description: Why the endpoint became disabled.
+      description: Data of the event `events.webhook_endpoint.disabled`.
+    WebhookEndpointDisabledEvent:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+        - actor
+        - actortype
+      properties:
+        specversion:
+          type: string
+          enum:
+            - '1.0'
+          description: CloudEvents version.
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event. Unique for each `source`.
+        source:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: uri-reference
+          description: URI reference of the service that made the event, for example `/helpdesk`.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        time:
+          type: string
+          format: date-time
+          description: Time when the event happened.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: ID of the resource, for example the ticket ID.
+        datacontenttype:
+          type: string
+          enum:
+            - application/json
+          description: Media type of `data`.
+        dataschema:
+          type: string
+          format: uri
+          description: URI of the schema of `data`.
+        data:
+          allOf:
+            - $ref: '#/components/schemas/WebhookEndpointDisabledData'
+          description: Data of the event.
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `sub` of the token: the ID of the principal.'
+        actortype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `actor`.
+        act:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `act` of the token: the agent that acts for the user.'
+        acttype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+        traceparent:
+          type: string
+          pattern: ^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$
+          description: W3C trace context (CloudEvents distributed tracing extension).
+      description: The event `events.webhook_endpoint.disabled`. The `subject` is `webhook-endpoints/<id>`.
+    WebhookEndpointDisabledReason:
+      type: string
+      enum:
+        - admin
+        - failing
+        - gone
+      description: Why an endpoint became disabled.
+    WebhookEndpointEnabledData:
+      type: object
+      required:
+        - endpointId
+      properties:
+        endpointId:
+          allOf:
+            - $ref: '#/components/schemas/EventResourceId'
+          description: ID of the endpoint.
+      description: Data of the event `events.webhook_endpoint.enabled`.
+    WebhookEndpointEnabledEvent:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+        - actor
+        - actortype
+      properties:
+        specversion:
+          type: string
+          enum:
+            - '1.0'
+          description: CloudEvents version.
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event. Unique for each `source`.
+        source:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: uri-reference
+          description: URI reference of the service that made the event, for example `/helpdesk`.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        time:
+          type: string
+          format: date-time
+          description: Time when the event happened.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: ID of the resource, for example the ticket ID.
+        datacontenttype:
+          type: string
+          enum:
+            - application/json
+          description: Media type of `data`.
+        dataschema:
+          type: string
+          format: uri
+          description: URI of the schema of `data`.
+        data:
+          allOf:
+            - $ref: '#/components/schemas/WebhookEndpointEnabledData'
+          description: Data of the event.
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `sub` of the token: the ID of the principal.'
+        actortype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `actor`.
+        act:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `act` of the token: the agent that acts for the user.'
+        acttype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+        traceparent:
+          type: string
+          pattern: ^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$
+          description: W3C trace context (CloudEvents distributed tracing extension).
+      description: The event `events.webhook_endpoint.enabled`. The `subject` is `webhook-endpoints/<id>`.
+    WebhookEndpointPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEndpoint'
+          description: Items of the page.
+        nextPageToken:
+          type: string
+          description: Token for the next page. No value means that this is the last page.
+      description: One page of endpoints.
+    WebhookEndpointSecretRotatedData:
+      type: object
+      required:
+        - endpointId
+      properties:
+        endpointId:
+          allOf:
+            - $ref: '#/components/schemas/EventResourceId'
+          description: ID of the endpoint.
+      description: Data of the event `events.webhook_endpoint.secret_rotated`. It has no secret.
+    WebhookEndpointSecretRotatedEvent:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+        - actor
+        - actortype
+      properties:
+        specversion:
+          type: string
+          enum:
+            - '1.0'
+          description: CloudEvents version.
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event. Unique for each `source`.
+        source:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: uri-reference
+          description: URI reference of the service that made the event, for example `/helpdesk`.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        time:
+          type: string
+          format: date-time
+          description: Time when the event happened.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: ID of the resource, for example the ticket ID.
+        datacontenttype:
+          type: string
+          enum:
+            - application/json
+          description: Media type of `data`.
+        dataschema:
+          type: string
+          format: uri
+          description: URI of the schema of `data`.
+        data:
+          allOf:
+            - $ref: '#/components/schemas/WebhookEndpointSecretRotatedData'
+          description: Data of the event.
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `sub` of the token: the ID of the principal.'
+        actortype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `actor`.
+        act:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `act` of the token: the agent that acts for the user.'
+        acttype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+        traceparent:
+          type: string
+          pattern: ^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$
+          description: W3C trace context (CloudEvents distributed tracing extension).
+      description: The event `events.webhook_endpoint.secret_rotated`. The `subject` is `webhook-endpoints/<id>`.
+    WebhookEndpointUpdate:
+      type: object
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: URL of the receiver.
+        description:
+          type: string
+          nullable: true
+          maxLength: 256
+          description: Description. `null` deletes it.
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          description: Event types to send.
+        filter:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 4096
+          description: CEL filter. `null` deletes it.
+      description: |-
+        Request to change an endpoint. A field that is not in the body does not change.
+        `null` for `description` or `filter` deletes the value.
+    WebhookEndpointUpdatedData:
+      type: object
+      required:
+        - endpointId
+        - changedFields
+      properties:
+        endpointId:
+          allOf:
+            - $ref: '#/components/schemas/EventResourceId'
+          description: ID of the endpoint.
+        changedFields:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEndpointChangedField'
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          description: Names of the fields that changed.
+      description: Data of the event `events.webhook_endpoint.updated`. It names the changed fields. It does not give their values.
+    WebhookEndpointUpdatedEvent:
+      type: object
+      required:
+        - specversion
+        - id
+        - source
+        - type
+        - time
+        - datacontenttype
+        - data
+        - actor
+        - actortype
+      properties:
+        specversion:
+          type: string
+          enum:
+            - '1.0'
+          description: CloudEvents version.
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: ID of the event. Unique for each `source`.
+        source:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: uri-reference
+          description: URI reference of the service that made the event, for example `/helpdesk`.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/EventType'
+          description: Type of the event.
+        time:
+          type: string
+          format: date-time
+          description: Time when the event happened.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: ID of the resource, for example the ticket ID.
+        datacontenttype:
+          type: string
+          enum:
+            - application/json
+          description: Media type of `data`.
+        dataschema:
+          type: string
+          format: uri
+          description: URI of the schema of `data`.
+        data:
+          allOf:
+            - $ref: '#/components/schemas/WebhookEndpointUpdatedData'
+          description: Data of the event.
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `sub` of the token: the ID of the principal.'
+        actortype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `actor`.
+        act:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 'The `act` of the token: the agent that acts for the user.'
+        acttype:
+          allOf:
+            - $ref: '#/components/schemas/PrincipalType'
+          description: Type of the principal in `act`. Set `act` and `acttype` together, or set neither.
+        traceparent:
+          type: string
+          pattern: ^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$
+          description: W3C trace context (CloudEvents distributed tracing extension).
+      description: The event `events.webhook_endpoint.updated`. The `subject` is `webhook-endpoints/<id>`.
+    WebhookEndpointWithSecret:
+      type: object
+      required:
+        - id
+        - url
+        - eventTypes
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+        - secret
+      properties:
+        id:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: ID of the endpoint.
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: URL of the receiver. It has the form `https://` and a host. It can hold a token of the receiver. The service returns it in full to a holder of `events:webhook_endpoint:read`.
+        description:
+          type: string
+          maxLength: 256
+          description: Description. It is untrusted text from an admin. A consumer must escape it.
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          description: Event types that the service sends to the endpoint.
+        filter:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: |-
+            CEL filter over the event. The service limits it to 4096 bytes. An event is sent only if the result is `true`.
+            The limits of the parser, the cost, and the time, and the rule for an evaluation error, are in "CEL filter" of "Outgoing webhooks" in `docs/conventions.md`.
+        enabled:
+          type: boolean
+          description: True if the service sends events to the endpoint.
+        disabledReason:
+          allOf:
+            - $ref: '#/components/schemas/WebhookDisabledReason'
+          description: Why the endpoint is disabled. Absent if the endpoint is enabled.
+        disabledAt:
+          type: string
+          format: date-time
+          description: Time at which the endpoint was disabled. Absent if the endpoint is enabled.
+        failingSince:
+          type: string
+          format: date-time
+          description: Time of the first failed delivery of the current failure series. Absent if no failure series is open.
+        secretRotatedAt:
+          type: string
+          format: date-time
+          description: Time of the last secret rotation. Absent if the secret never rotated.
+        previousSecretExpiresAt:
+          type: string
+          format: date-time
+          description: End of the grace time after a rotation. Until this time, the service signs with the old secret too.
+        revision:
+          type: integer
+          format: int32
+          description: Version of the endpoint. It increases with each change.
+        createdAt:
+          type: string
+          format: date-time
+          description: Time of creation.
+        updatedAt:
+          type: string
+          format: date-time
+          description: Time of the last change.
+        secret:
+          allOf:
+            - $ref: '#/components/schemas/WebhookSecret'
+          description: Signing secret. The service does not return it again.
+      description: An endpoint and its signing secret. Only the operations create and rotate give the secret. The service shows it only once.
+    WebhookErrorKind:
+      type: string
+      enum:
+        - timeout
+        - connection
+        - address_refused
+        - tls
+        - redirect
+        - http_status
+        - endpoint_disabled
+        - max_age
+      description: Kind of the last error of a delivery.
+    WebhookForbidden:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        missingScopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionKey'
+          description: Permissions that the principal lacks. An agent uses them to ask the user for approval.
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The principal does not have the permission. The response has the no-store headers.
+    WebhookInternalServerError:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The service has an internal error. The response has the no-store headers.
+    WebhookNotFound:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The webhook endpoint does not exist. The response has the no-store headers.
+    WebhookReplayRange:
+      type: object
+      required:
+        - from
+        - to
+      properties:
+        from:
+          type: string
+          format: date-time
+          description: Start of the range. It is inclusive. It filters `createdAt`.
+        to:
+          type: string
+          format: date-time
+          description: End of the range. It is exclusive. It filters `createdAt`.
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookReplayStatus'
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+          description: Statuses to replay.
+          default:
+            - dead
+      description: Request to replay the deliveries of a time range.
+    WebhookReplayResult:
+      type: object
+      required:
+        - count
+      properties:
+        count:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Count of the deliveries that the service set to `pending`.
+      description: Result of a range replay.
+    WebhookReplayStatus:
+      type: string
+      enum:
+        - dead
+        - succeeded
+      description: Statuses that a range replay can select.
+    WebhookSecret:
+      type: string
+      pattern: ^whsec_[A-Za-z0-9+/]{43}=$
+      description: The secret of an endpoint. It has the form `whsec_` and the standard base64 of 32 random bytes.
+    WebhookServiceUnavailable:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The service is not available. The response has the no-store headers.
+    WebhookTooManyRequests:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The client sent too many requests. The response has the no-store headers.
+    WebhookUnauthorized:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The request has no valid credentials. The response has the no-store headers.
+    WebhookUnprocessableContent:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference that identifies the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short summary of the problem. It contains no internal data.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Explanation of this occurrence of the problem. It contains no internal data.
+        instance:
+          type: string
+          description: URI reference of this occurrence. It contains no personal data and no secret.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code that a machine can read, for example `ticket_not_found`.
+        requestId:
+          type: string
+          description: ID of the request. An operator uses it to find the error in the logs.
+        traceId:
+          type: string
+          description: ID of the trace. An operator uses it to find the error in the traces.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Field errors. Only for validation errors.
+      description: The request is well formed, but the service cannot process its content. The response has the no-store headers.
   securitySchemes:
     BearerAuth:
       type: http

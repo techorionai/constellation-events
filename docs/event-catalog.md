@@ -93,3 +93,31 @@ A registration writes audit entries with the `platform-go` audit outbox. An entr
 - The target ID of a refused entry is the app of the path only when it is a valid app key. Else the entry has no `target`, and `details` has `appValid` `false`.
 - An entry has no JSON Schema, no description, and no text of the schema compiler.
 - Each principal can write a maximum of 30 entries of the results `invalid` and `denied` in each minute (`EVENTS_AUDIT__REFUSED_LIMIT_PER_MINUTE`). Over the limit, the request keeps its 4xx response, the service writes no entry, and the counter `constellation.events.audit.refused_dropped` increments. The limit is in the process, so N replicas give a maximum of N times the limit.
+
+## Own event types and audit actions of the webhook endpoints
+
+The events service is an app of the catalog. It registers its own event types at start with an in-process registry. The registration has the same rules and the same audit entry as the registration of another app. The source is `/events`. The file is `api/openapi/events-event-types.json`, a copy of the file of `constellation-contracts`.
+
+| Event type | When | Data |
+| ---------- | ---- | ---- |
+| `events.webhook_endpoint.created` | An admin creates an endpoint. | `endpointId` |
+| `events.webhook_endpoint.updated` | An update changes an endpoint. | `endpointId`, `changedFields` (`url`, `description`, `eventTypes`, `filter`) |
+| `events.webhook_endpoint.deleted` | An admin deletes an endpoint. | `endpointId` |
+| `events.webhook_endpoint.enabled` | An admin enables a disabled endpoint. | `endpointId` |
+| `events.webhook_endpoint.disabled` | An admin disables an enabled endpoint. | `endpointId`, `reason` (`admin`) |
+| `events.webhook_endpoint.secret_rotated` | An admin rotates the secret. | `endpointId` |
+
+The subject of each event is `webhook-endpoints/<id>`, where `<id>` is the ID of the endpoint. The data has no URL, no description, no filter, and no secret. The actor is the verified principal of the request. A change that changes nothing (an update with the same values, an enable of an enabled endpoint, a disable of a disabled endpoint) writes no event and no audit entry.
+
+| Route | Audit action |
+| ----- | ------------ |
+| `POST /v1/webhook-endpoints` | `events:webhook_endpoint:create` |
+| `PATCH /v1/webhook-endpoints/{id}` | `events:webhook_endpoint:update` |
+| `DELETE /v1/webhook-endpoints/{id}` | `events:webhook_endpoint:delete` |
+| `POST /v1/webhook-endpoints/{id}/enable` | `events:webhook_endpoint:enable` |
+| `POST /v1/webhook-endpoints/{id}/disable` | `events:webhook_endpoint:disable` |
+| `POST /v1/webhook-endpoints/{id}/rotate-secret` | `events:webhook_endpoint:rotate_secret` |
+
+The target of each entry has the type `webhook_endpoint` and the ID of the endpoint. The `details` of a `success` entry have `endpointId`, and as they apply, `changedFields`, `eventTypes`, `reason`, and `url`. The `url` has only the scheme, the host, and the port. It has no user info, no path, no query, and no fragment, because receivers put a token in the path. A URL that does not parse gives no `url`. An `invalid` entry (422 of a create or an update) has `details.code` and `details.fields` (the JSON Pointers), and no value of the request. A `denied` entry (403 on one of the 6 write routes) has `details.code` `forbidden`. A 403 on a read route writes no entry. A 404 writes no entry.
+
+The role `webhook_admin` has the permissions `events:webhook_endpoint:read`, `events:webhook_endpoint:write`, `events:webhook_delivery:read`, `events:webhook_delivery:replay`, and `events:catalog:read`.

@@ -8,6 +8,22 @@
     {
       "key": "events:catalog:read",
       "description": "Read the event catalog."
+    },
+    {
+      "key": "events:webhook_endpoint:read",
+      "description": "Read the webhook endpoints. The response has the URL of each receiver, which can hold a token."
+    },
+    {
+      "key": "events:webhook_endpoint:write",
+      "description": "Create, change, enable, disable, rotate the secret of, and delete webhook endpoints."
+    },
+    {
+      "key": "events:webhook_delivery:read",
+      "description": "Read the delivery log of webhook endpoints. The response has the full event with its data."
+    },
+    {
+      "key": "events:webhook_delivery:replay",
+      "description": "Replay webhook deliveries. A replay sends event data to an external system again."
     }
   ],
   "defaultRoles": [
@@ -25,6 +41,18 @@
       "name": "Reader",
       "description": "Role that can read the event catalog.",
       "permissions": [
+        "events:catalog:read"
+      ]
+    },
+    {
+      "key": "webhook_admin",
+      "name": "Webhook admin",
+      "description": "Role that manages webhook endpoints, reads the delivery log, and replays deliveries. It can read the catalog to select event types.",
+      "permissions": [
+        "events:webhook_endpoint:read",
+        "events:webhook_endpoint:write",
+        "events:webhook_delivery:read",
+        "events:webhook_delivery:replay",
         "events:catalog:read"
       ]
     }

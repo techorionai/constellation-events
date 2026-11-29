@@ -17,7 +17,7 @@ The integration tests need Docker. They start PostgreSQL, Valkey, and the identi
 
 ## Update the contract
 
-1. Copy `generated/openapi/Constellation.Events.openapi.yaml` and `services/events/manifest.json` from a release tag of `constellation-contracts` into `api/openapi/`. The manifest file is `events-manifest.json`.
+1. Copy `generated/openapi/Constellation.Events.openapi.yaml`, `services/events/manifest.json`, and `generated/event-types/events.event-types.json` from a release tag of `constellation-contracts` into `api/openapi/`. The manifest file is `events-manifest.json`. The event type file is `events-event-types.json`.
 2. Write the tag in `api/openapi/CONTRACTS_VERSION`.
 3. Run `go generate ./...`.
 4. Run the tests.

@@ -126,9 +126,10 @@ func (lt *lagTest) metrics() metrics {
 			case metricdata.Gauge[int64]:
 				for _, p := range d.DataPoints {
 					v := p.Value
-					if md.Name == "constellation.events.lag.collected" {
+					switch md.Name {
+					case "constellation.events.lag.collected":
 						m.collected = &v
-					} else {
+					case "constellation.events.lag.groups":
 						m.groups = &v
 					}
 				}
@@ -188,7 +189,11 @@ func TestLag_I1_TwoGroups(t *testing.T) {
 		return between("helpdesk/audit", 40, 55)(m) && between("helpdesk/workflows", 60, 75)(m)
 	})
 	if m.collected == nil || m.groups == nil || *m.groups != 2 {
-		t.Fatalf("collected = %v, groups = %v", m.collected, m.groups)
+		g := int64(-1)
+		if m.groups != nil {
+			g = *m.groups
+		}
+		t.Fatalf("collected set = %v, groups = %d, lag = %v", m.collected != nil, g, m.lag)
 	}
 }
 

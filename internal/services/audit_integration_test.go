@@ -116,7 +116,9 @@ func connect(t *testing.T, srv *testserver.Server) *pgx.Conn {
 func outboxRows(t *testing.T, srv *testserver.Server) int {
 	t.Helper()
 	var n int
-	if err := connect(t, srv).QueryRow(context.Background(), `SELECT count(*) FROM platform_audit_outbox`).Scan(&n); err != nil {
+	conn := connect(t, srv)
+	defer func() { _ = conn.Close(context.Background()) }()
+	if err := conn.QueryRow(context.Background(), `SELECT count(*) FROM platform_audit_outbox`).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n
@@ -162,8 +164,8 @@ func TestAudit_I2_SuccessEntries(t *testing.T) {
 	registerOK(t, srv, "helpdesk-svc", "helpdesk", a, b)
 
 	events := reader.wait(2)
-	if n := outboxRows(t, srv); n != 2 {
-		t.Fatalf("outbox rows = %d, want 2", n)
+	if n := outboxRows(t, srv); n != 3 {
+		t.Fatalf("outbox rows = %d, want 3 (2 entries and the own registration)", n)
 	}
 	if got := reader.settle(); len(got) != 2 {
 		t.Fatalf("entries = %d, want 2 (no entry for the same body)", len(got))
@@ -189,7 +191,7 @@ func TestAudit_I2_SuccessEntries(t *testing.T) {
 	}
 	// The names in the lists match the catalog rows.
 	var catalog []string
-	for _, it := range listTypes(t, srv, "?includeRemoved=true").Items {
+	for _, it := range listTypes(t, srv, "?includeRemoved=true&app=helpdesk").Items {
 		catalog = append(catalog, it.Type)
 	}
 	sort.Strings(catalog)
@@ -266,8 +268,8 @@ func TestAudit_I5_InsertFails(t *testing.T) {
 	if reg.Version != 1 {
 		t.Fatalf("version = %d, want 1", reg.Version)
 	}
-	if n := len(listTypes(t, srv, "?includeRemoved=true").Items); n != 1 {
-		t.Fatalf("the catalog has %d types, want 1", n)
+	if n := len(listTypes(t, srv, "?includeRemoved=true&app=helpdesk").Items); n != 1 {
+		t.Fatalf("the catalog has %d types of helpdesk, want 1", n)
 	}
 	// A refused request keeps its 4xx response when the audit insert fails.
 	token := env.Token(t, "helpdesk-svc", "events", registerScope)

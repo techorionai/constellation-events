@@ -4,6 +4,8 @@
 //
 //	events               Start the server.
 //	events healthcheck   Exit 0 if /readyz of the admin port is 200.
+//	events rewrap-secrets [--batch-size N]
+//	                     Wrap the data key of each secret with the current master key.
 package main
 
 import (
@@ -38,6 +40,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "healthcheck":
 		return runHealthcheck(stdout, stderr)
+	case "rewrap-secrets":
+		return runRewrapSecrets(args[1:], stdout, stderr)
 	default:
 		_, _ = fmt.Fprintf(stderr, "unknown command %q\n", args[0])
 		return 2

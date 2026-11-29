@@ -1,0 +1,234 @@
+{
+  "app": "events",
+  "eventTypes": [
+    {
+      "dataSchema": {
+        "$defs": {
+          "EventResourceId": {
+            "description": "A UUID in lowercase text form. The pattern is RE2 syntax.",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "description": "Data of the event `events.webhook_endpoint.created`. It has no URL and no description.",
+        "properties": {
+          "endpointId": {
+            "$ref": "#/$defs/EventResourceId",
+            "description": "ID of the endpoint."
+          }
+        },
+        "required": [
+          "endpointId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "description": "A webhook endpoint was created.",
+      "type": "events.webhook_endpoint.created"
+    },
+    {
+      "dataSchema": {
+        "$defs": {
+          "EventResourceId": {
+            "description": "A UUID in lowercase text form. The pattern is RE2 syntax.",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "WebhookEndpointChangedField": {
+            "anyOf": [
+              {
+                "const": "url",
+                "type": "string"
+              },
+              {
+                "const": "description",
+                "type": "string"
+              },
+              {
+                "const": "eventTypes",
+                "type": "string"
+              },
+              {
+                "const": "filter",
+                "type": "string"
+              }
+            ],
+            "description": "Fields of an endpoint that the event `events.webhook_endpoint.updated` can name."
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "description": "Data of the event `events.webhook_endpoint.updated`. It names the changed fields. It does not give their values.",
+        "properties": {
+          "changedFields": {
+            "description": "Names of the fields that changed.",
+            "items": {
+              "$ref": "#/$defs/WebhookEndpointChangedField"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "endpointId": {
+            "$ref": "#/$defs/EventResourceId",
+            "description": "ID of the endpoint."
+          }
+        },
+        "required": [
+          "endpointId",
+          "changedFields"
+        ],
+        "type": "object",
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "description": "The URL, the description, the event types, or the filter of a webhook endpoint changed.",
+      "type": "events.webhook_endpoint.updated"
+    },
+    {
+      "dataSchema": {
+        "$defs": {
+          "EventResourceId": {
+            "description": "A UUID in lowercase text form. The pattern is RE2 syntax.",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "description": "Data of the event `events.webhook_endpoint.deleted`.",
+        "properties": {
+          "endpointId": {
+            "$ref": "#/$defs/EventResourceId",
+            "description": "ID of the endpoint."
+          }
+        },
+        "required": [
+          "endpointId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "description": "A webhook endpoint was deleted.",
+      "type": "events.webhook_endpoint.deleted"
+    },
+    {
+      "dataSchema": {
+        "$defs": {
+          "EventResourceId": {
+            "description": "A UUID in lowercase text form. The pattern is RE2 syntax.",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "description": "Data of the event `events.webhook_endpoint.enabled`.",
+        "properties": {
+          "endpointId": {
+            "$ref": "#/$defs/EventResourceId",
+            "description": "ID of the endpoint."
+          }
+        },
+        "required": [
+          "endpointId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "description": "A webhook endpoint was enabled.",
+      "type": "events.webhook_endpoint.enabled"
+    },
+    {
+      "dataSchema": {
+        "$defs": {
+          "EventResourceId": {
+            "description": "A UUID in lowercase text form. The pattern is RE2 syntax.",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "WebhookEndpointDisabledReason": {
+            "anyOf": [
+              {
+                "const": "admin",
+                "type": "string"
+              },
+              {
+                "const": "failing",
+                "type": "string"
+              },
+              {
+                "const": "gone",
+                "type": "string"
+              }
+            ],
+            "description": "Why an endpoint became disabled."
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "description": "Data of the event `events.webhook_endpoint.disabled`.",
+        "properties": {
+          "endpointId": {
+            "$ref": "#/$defs/EventResourceId",
+            "description": "ID of the endpoint."
+          },
+          "reason": {
+            "$ref": "#/$defs/WebhookEndpointDisabledReason",
+            "description": "Why the endpoint became disabled."
+          }
+        },
+        "required": [
+          "endpointId",
+          "reason"
+        ],
+        "type": "object",
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "description": "A webhook endpoint was disabled by an admin or by the service.",
+      "type": "events.webhook_endpoint.disabled"
+    },
+    {
+      "dataSchema": {
+        "$defs": {
+          "EventResourceId": {
+            "description": "A UUID in lowercase text form. The pattern is RE2 syntax.",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "description": "Data of the event `events.webhook_endpoint.secret_rotated`. It has no secret.",
+        "properties": {
+          "endpointId": {
+            "$ref": "#/$defs/EventResourceId",
+            "description": "ID of the endpoint."
+          }
+        },
+        "required": [
+          "endpointId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "description": "The secret of a webhook endpoint was rotated.",
+      "type": "events.webhook_endpoint.secret_rotated"
+    }
+  ],
+  "source": "/events"
+}

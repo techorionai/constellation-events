@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -22,6 +23,8 @@ import (
 	clientpg "github.com/techorionai/constellation-platform-go/clients/postgres"
 	clientvk "github.com/techorionai/constellation-platform-go/clients/valkey"
 	"github.com/techorionai/constellation-platform-go/decorators"
+	"github.com/techorionai/constellation-platform-go/eventtypes"
+	"github.com/techorionai/constellation-platform-go/executor"
 	"github.com/techorionai/constellation-platform-go/health"
 	healthpg "github.com/techorionai/constellation-platform-go/health/postgres"
 	healthvk "github.com/techorionai/constellation-platform-go/health/valkey"
@@ -33,24 +36,33 @@ import (
 	"github.com/techorionai/constellation-platform-go/requestid"
 	"github.com/techorionai/constellation-platform-go/retention"
 	retentionpg "github.com/techorionai/constellation-platform-go/retention/postgres"
+	"github.com/techorionai/constellation-platform-go/secrets"
+	secretspg "github.com/techorionai/constellation-platform-go/secrets/postgres"
 	"github.com/techorionai/constellation-platform-go/streams"
 	streamsvk "github.com/techorionai/constellation-platform-go/streams/valkey"
 	txpg "github.com/techorionai/constellation-platform-go/transaction/postgres"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 
 	"github.com/techorionai/constellation-events/api/openapi"
 	"github.com/techorionai/constellation-events/internal/adapters/postgres"
+	secretsadapter "github.com/techorionai/constellation-events/internal/adapters/secrets"
 	vkadapter "github.com/techorionai/constellation-events/internal/adapters/valkey"
 	"github.com/techorionai/constellation-events/internal/app/commands"
 	"github.com/techorionai/constellation-events/internal/app/queries"
 	apperrors "github.com/techorionai/constellation-events/internal/common/errors"
 	"github.com/techorionai/constellation-events/internal/config"
+	"github.com/techorionai/constellation-events/internal/domain"
 	httpapi "github.com/techorionai/constellation-events/internal/handlers/http"
+	"github.com/techorionai/constellation-events/internal/handlers/selfregister"
 	"github.com/techorionai/constellation-events/internal/handlers/worker/lag"
 	"github.com/techorionai/constellation-events/migrations"
 )
+
+// appName is the app key of the service.
+const appName = "events"
 
 type options struct {
 	log   *slog.Logger
@@ -95,10 +107,13 @@ type App struct {
 	verify *jwt.Verifier
 
 	stopPublisher context.CancelFunc
+	stopTypes     context.CancelFunc
 	publisherWG   sync.WaitGroup
 
 	stopAudit context.CancelFunc
 	auditWG   sync.WaitGroup
+
+	gaugeReg metric.Registration
 
 	stopLag context.CancelFunc
 	lagWG   sync.WaitGroup
@@ -155,6 +170,31 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 	if err != nil {
 		return nil, fmt.Errorf("own manifest: %w", err)
 	}
+	ownTypes, err := eventtypes.Load(openapi.Files, openapi.EventsEventTypesPath)
+	if err != nil {
+		return nil, fmt.Errorf("own event types: %w", err)
+	}
+	if ownTypes.App != appName {
+		return nil, fmt.Errorf("own event types: the app is %q, want %q", ownTypes.App, appName)
+	}
+	policy, err := cfg.Webhooks.EgressPolicy()
+	if err != nil {
+		return nil, fmt.Errorf("%sWEBHOOKS__ALLOWED_TARGET_CIDRS: %w", config.Prefix, err)
+	}
+	rules, err := domain.NewEndpointRules(policy, cfg.Webhooks.AllowInsecureHTTP)
+	if err != nil {
+		return nil, err
+	}
+	if cfg.Webhooks.NonDefault() {
+		log.Warn("a webhook address setting is not the default",
+			"allow_private_targets", cfg.Webhooks.AllowPrivateTargets,
+			"allow_insecure_http", cfg.Webhooks.AllowInsecureHTTP,
+			"allowed_target_cidrs", cfg.Webhooks.AllowedTargetCIDRs)
+	}
+	ring, err := secrets.NewKeyRing(cfg.Secrets)
+	if err != nil {
+		return nil, fmt.Errorf("secrets: %w", err)
+	}
 	tokens, err := clientcred.New(cfg.Client)
 	if err != nil {
 		return nil, fmt.Errorf("client credentials: %w", err)
@@ -164,6 +204,8 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 		return nil, fmt.Errorf("identity client: %w", err)
 	}
 	publisher := manifest.NewPublisher(identity.NewManifestRegistry(idc), perms, manifest.WithLogger(log))
+	selfReg := selfregister.New(cfg.Client.ID, appName)
+	typesPublisher := eventtypes.NewPublisher(selfReg, ownTypes, eventtypes.WithLogger(log))
 
 	// 1. Connect to PostgreSQL and Valkey.
 	if a.db, err = clientpg.New(ctx, cfg.Database); err != nil {
@@ -188,6 +230,7 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 			return nil
 		}},
 		publisher.Checker(),
+		typesPublisher.Checker(),
 	)
 	if a.adminL, err = (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Admin.Addr); err != nil {
 		return nil, fmt.Errorf("listen on the admin address: %w", err)
@@ -214,12 +257,16 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 		return nil, err
 	}
 
-	// 4b. Start the audit relay and the retention jobs of the audit outbox and
-	// the audit stream. They read the audit outbox table, thus they start
-	// after the migrations.
-	relay, err := a.startAudit(ctx, o)
+	// 4b. Start the relays and the retention jobs of the audit outbox, the audit
+	// stream, the event outbox, and the event stream. They read the outbox
+	// tables, thus they start after the migrations.
+	auditRelay, eventsRelay, err := a.startRelays(ctx, o)
 	if err != nil {
 		return nil, err
+	}
+	notify := func() {
+		auditRelay.Notify()
+		eventsRelay.Notify()
 	}
 
 	// 5. Publish the own manifest in the background. A producer gets a token
@@ -239,12 +286,43 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 	if err != nil {
 		return nil, fmt.Errorf("make the audit writer: %w", err)
 	}
+	limiter := commands.NewRefusedLimiter(cfg.Audit.RefusedLimitPerMinute, nil)
 	register, err := commands.NewRegisterEventTypes(commands.Deps{
 		Repo: repo, Tx: txpg.NewTransactor(a.db.Pool), Writer: writer,
-		Limiter: commands.NewRefusedLimiter(cfg.Audit.RefusedLimitPerMinute, nil),
-		Notify:  relay.Notify, Log: log, Now: o.clock,
+		Limiter: limiter,
+		Notify:  notify, Log: log, Now: o.clock,
 	})
 	if err != nil {
+		return nil, err
+	}
+	eventWriter, err := outboxpg.NewWriter(a.db.Pool, outbox.Config{App: appName, Types: ownTypes.Types()})
+	if err != nil {
+		return nil, fmt.Errorf("make the event writer: %w", err)
+	}
+	endpointRepo := postgres.NewWebhookEndpoints(a.db.Pool)
+	endpoints, err := commands.NewWebhookEndpoints(commands.WebhookEndpointsDeps{
+		Repo: endpointRepo, Secrets: secretsadapter.New(secrets.NewService(ring, secretspg.NewRepository(a.db.Pool))),
+		Tx: txpg.NewTransactor(a.db.Pool), Writer: writer, Events: eventWriter, Rules: rules,
+		Limiter: limiter, MaxEndpoints: cfg.Webhooks.MaxEndpoints, SecretGrace: cfg.Webhooks.SecretGrace,
+		Notify: notify, Log: log, Now: o.clock,
+	})
+	if err != nil {
+		return nil, err
+	}
+	selfReg.Set(register)
+	// 5b. Register the own event types in the own catalog. The use case is set
+	// first, so the first attempt can succeed.
+	typesCtx, stopTypes := context.WithCancel(context.WithoutCancel(ctx))
+	a.stopTypes = stopTypes
+	a.publisherWG.Add(1)
+	go func() {
+		defer a.publisherWG.Done()
+		if err := typesPublisher.Run(typesCtx); err != nil && !errors.Is(err, context.Canceled) {
+			log.Error("the own event types are not registered", "error", err)
+		}
+	}()
+
+	if err := a.startWebhookGauge(endpointRepo, o); err != nil {
 		return nil, err
 	}
 	proxies, err := cfg.HTTP.TrustedProxyPrefixes()
@@ -266,11 +344,20 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 			queries.NewListRegistrations(repo), "ListRegistrations", observe...), "ListRegistrations"),
 		GetRegistration: decorators.ApplyTracing(decorators.ApplyLogging(
 			queries.NewGetRegistration(repo), "GetRegistration", observe...), "GetRegistration"),
-		MaxBodyBytes: cfg.MaxBodyBytes,
-		Verifier:     a.verify,
-		Scopes:       scopes,
-		Log:          log,
-		AuditDenied:  register.AuditDenied,
+		CreateEndpoint:      wrap(endpoints.Create(), "CreateWebhookEndpoint", observe),
+		UpdateEndpoint:      wrap(endpoints.Update(), "UpdateWebhookEndpoint", observe),
+		DeleteEndpoint:      wrap(endpoints.Delete(), "DeleteWebhookEndpoint", observe),
+		EnableEndpoint:      wrap(endpoints.Enable(), "EnableWebhookEndpoint", observe),
+		DisableEndpoint:     wrap(endpoints.Disable(), "DisableWebhookEndpoint", observe),
+		RotateEndpoint:      wrap(endpoints.RotateSecret(), "RotateWebhookEndpointSecret", observe),
+		GetEndpoint:         wrap(queries.NewGetWebhookEndpoint(endpointRepo), "GetWebhookEndpoint", observe),
+		ListEndpoints:       wrap(queries.NewListWebhookEndpoints(endpointRepo), "ListWebhookEndpoints", observe),
+		MaxBodyBytes:        cfg.MaxBodyBytes,
+		Verifier:            a.verify,
+		Scopes:              scopes,
+		Log:                 log,
+		AuditDenied:         register.AuditDenied,
+		AuditDeniedEndpoint: endpoints.AuditDenied,
 	})
 	handler := otelhttp.NewHandler(
 		requestid.Middleware()(clientinfo.Middleware(clientinfo.Config{TrustedProxies: proxies})(api.Handler())), "events")
@@ -327,9 +414,15 @@ func (a *App) release(ctx context.Context) {
 		if a.pub != nil {
 			_ = a.pub.Close()
 		}
+		if a.stopTypes != nil {
+			a.stopTypes()
+		}
 		if a.stopPublisher != nil {
 			a.stopPublisher()
 			a.publisherWG.Wait()
+		}
+		if a.gaugeReg != nil {
+			_ = a.gaugeReg.Unregister()
 		}
 		if a.stopAudit != nil {
 			a.stopAudit()
@@ -382,6 +475,12 @@ func RunMigrations(ctx context.Context, db *clientpg.Client) error {
 		migrate.Options{Name: auditpg.MigrationsTable}); err != nil {
 		return fmt.Errorf("run the audit outbox migrations: %w", err)
 	}
+	if err := runSet(ctx, db, outboxpg.Migrations(), outboxpg.MigrationsTable, "event outbox"); err != nil {
+		return err
+	}
+	if err := runSet(ctx, db, secretspg.Migrations(), secretspg.MigrationsTable, "secrets"); err != nil {
+		return err
+	}
 	migrator, err := migratepg.NewMigrator(db.Pool, migrations.Files, migratepg.MigratorOptions{})
 	if err != nil {
 		return fmt.Errorf("make the migrator: %w", err)
@@ -421,46 +520,118 @@ func (a *App) startLag(ctx context.Context, repo *postgres.Registrations, o opti
 	return nil
 }
 
-// startAudit starts the audit relay and the retention runner in goroutines.
-// It returns the relay, so that a commit can tell it about a new entry.
-func (a *App) startAudit(ctx context.Context, o options) (*outbox.Relay, error) {
-	store, err := outboxpg.NewStoreFor(a.db.Pool, auditpg.Table)
+// runSet runs one set of migrations of a platform-go package with its own
+// table.
+func runSet(ctx context.Context, db *clientpg.Client, files fs.FS, table, name string) error {
+	m, err := migratepg.NewMigrator(db.Pool, files, migratepg.MigratorOptions{MigrationsTable: table})
 	if err != nil {
-		return nil, fmt.Errorf("make the audit outbox store: %w", err)
+		return fmt.Errorf("make the %s migrator: %w", name, err)
 	}
-	pub := streamsvk.NewPublisher(a.kv.Raw, "events", streamsvk.WithFamily(streams.Audit))
-	relay, err := outbox.NewRelay(store, pub, outbox.RelayOptions{Name: "audit", Logger: a.log})
-	if err != nil {
-		return nil, fmt.Errorf("make the audit relay: %w", err)
+	if _, err := migrate.Run(ctx, migratepg.NewLocker(db.Pool, table), m, migrate.Options{Name: table}); err != nil {
+		return fmt.Errorf("run the %s migrations: %w", name, err)
 	}
-	tablePurger, err := retentionpg.NewTablePurger(a.db.Pool, retentionpg.TableSpec{Table: auditpg.Table, TimeColumn: "published_at"})
+	return nil
+}
+
+// wrap adds the tracing and the logging decorators to a use case.
+func wrap[P, R any](e executor.ExecutorWithReturn[P, R], name string, opts []decorators.Option) executor.ExecutorWithReturn[P, R] {
+	return decorators.ApplyTracing(decorators.ApplyLogging(e, name, opts...), name)
+}
+
+// startRelays starts the audit relay, the event relay, and the retention jobs
+// of the two outboxes and the two streams. It returns the relays, so that a
+// commit can tell them about a new row.
+func (a *App) startRelays(ctx context.Context, _ options) (auditRelay, eventsRelay *outbox.Relay, err error) {
+	auditStore, err := outboxpg.NewStoreFor(a.db.Pool, auditpg.Table)
 	if err != nil {
-		return nil, fmt.Errorf("make the audit outbox purger: %w", err)
+		return nil, nil, fmt.Errorf("make the audit outbox store: %w", err)
+	}
+	auditRelay, err = outbox.NewRelay(auditStore, streamsvk.NewPublisher(a.kv.Raw, appName, streamsvk.WithFamily(streams.Audit)),
+		outbox.RelayOptions{Name: "audit", Logger: a.log})
+	if err != nil {
+		return nil, nil, fmt.Errorf("make the audit relay: %w", err)
+	}
+	eventsRelay, err = outbox.NewRelay(outboxpg.NewStore(a.db.Pool), streamsvk.NewPublisher(a.kv.Raw, appName),
+		outbox.RelayOptions{Name: "events", Logger: a.log})
+	if err != nil {
+		return nil, nil, fmt.Errorf("make the event relay: %w", err)
+	}
+	auditPurger, err := retentionpg.NewTablePurger(a.db.Pool, retentionpg.TableSpec{Table: auditpg.Table, TimeColumn: "published_at"})
+	if err != nil {
+		return nil, nil, fmt.Errorf("make the audit outbox purger: %w", err)
+	}
+	outboxPurger, err := retentionpg.NewTablePurger(a.db.Pool, retentionpg.TableSpec{Table: outboxpg.Table, TimeColumn: "published_at"})
+	if err != nil {
+		return nil, nil, fmt.Errorf("make the event outbox purger: %w", err)
 	}
 	locker, err := retentionpg.NewLocker(a.db.Pool)
 	if err != nil {
-		return nil, fmt.Errorf("make the retention locker: %w", err)
+		return nil, nil, fmt.Errorf("make the retention locker: %w", err)
 	}
+	r := a.cfg.Retention
 	runner, err := retention.NewRunner(locker, []retention.Job{
-		{Name: "audit_outbox", Config: a.cfg.Retention.AuditOutbox, DefaultPeriod: config.DefaultRetentionPeriod, Purger: tablePurger},
+		{Name: "audit_outbox", Config: r.AuditOutbox, DefaultPeriod: config.DefaultRetentionPeriod, Purger: auditPurger},
 		{
-			Name: "audit_stream", Config: a.cfg.Retention.AuditStream, DefaultPeriod: config.DefaultRetentionPeriod,
-			Purger: streamsvk.NewTrimPurger(a.kv.Raw, "events", streamsvk.WithFamily(streams.Audit)),
+			Name: "audit_stream", Config: r.AuditStream, DefaultPeriod: config.DefaultRetentionPeriod,
+			Purger: streamsvk.NewTrimPurger(a.kv.Raw, appName, streamsvk.WithFamily(streams.Audit)),
+		},
+		{Name: "outbox", Config: r.Outbox, DefaultPeriod: config.DefaultEventRetentionPeriod, Purger: outboxPurger},
+		{
+			Name: "event_stream", Config: r.EventStream, DefaultPeriod: config.DefaultEventRetentionPeriod,
+			Purger: streamsvk.NewTrimPurger(a.kv.Raw, appName),
 		},
 	}, retention.RunnerOptions{})
 	if err != nil {
-		return nil, fmt.Errorf("make the retention runner: %w", err)
+		return nil, nil, fmt.Errorf("make the retention runner: %w", err)
 	}
-	auditCtx, stop := context.WithCancel(context.WithoutCancel(ctx))
+	bgCtx, stop := context.WithCancel(context.WithoutCancel(ctx))
 	a.stopAudit = stop
-	a.auditWG.Add(2)
+	a.auditWG.Add(3)
 	go func() {
 		defer a.auditWG.Done()
-		_ = relay.Run(auditCtx)
+		_ = auditRelay.Run(bgCtx)
 	}()
 	go func() {
 		defer a.auditWG.Done()
-		_ = runner.Run(auditCtx)
+		_ = eventsRelay.Run(bgCtx)
 	}()
-	return relay, nil
+	go func() {
+		defer a.auditWG.Done()
+		_ = runner.Run(bgCtx)
+	}()
+	return auditRelay, eventsRelay, nil
+}
+
+// startWebhookGauge registers the gauge of the number of endpoints for each
+// state. The callback reads the count from the store at each collection.
+func (a *App) startWebhookGauge(repo *postgres.WebhookEndpoints, o options) error {
+	mp := o.meter
+	if mp == nil {
+		mp = otel.GetMeterProvider()
+	}
+	meter := mp.Meter(appName)
+	g, err := meter.Int64ObservableGauge("constellation.events.webhook.endpoints",
+		metric.WithUnit("{endpoint}"), metric.WithDescription("Number of webhook endpoints, by state."))
+	if err != nil {
+		return fmt.Errorf("make the endpoint gauge: %w", err)
+	}
+	reg, err := meter.RegisterCallback(func(ctx context.Context, obs metric.Observer) error {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		enabled, disabled, err := repo.CountByState(ctx)
+		if err != nil {
+			// A failed count gives no observation. The error must not stop the
+			// collection of the other instruments.
+			a.log.WarnContext(ctx, "the count of the webhook endpoints failed", "error_type", fmt.Sprintf("%T", err))
+			return nil
+		}
+		obs.ObserveInt64(g, int64(enabled), metric.WithAttributes(attribute.String("state", "enabled")))
+		obs.ObserveInt64(g, int64(disabled), metric.WithAttributes(attribute.String("state", "disabled")))
+		return nil
+	}, g)
+	if err != nil {
+		return fmt.Errorf("register the endpoint gauge: %w", err)
+	}
+	a.gaugeReg = reg
+	return nil
 }

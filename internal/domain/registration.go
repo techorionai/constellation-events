@@ -1,5 +1,6 @@
-// Package domain holds the rules of the event catalog. It imports the
-// standard library and the JSON Schema library only.
+// Package domain holds the rules of the event catalog and of the webhook
+// endpoints. It imports the standard library, the JSON Schema library, and the
+// egress and celexpr packages of platform-go.
 package domain
 
 import (

@@ -12,10 +12,16 @@ import "embed"
 var Spec []byte
 
 // Files holds the permission manifest of the events service as
-// events-manifest.json.
+// events-manifest.json and its own event type registration as
+// events-event-types.json.
 //
-//go:embed events-manifest.json
+//go:embed events-manifest.json events-event-types.json
 var Files embed.FS
 
-// EventsManifestPath is the path of the manifest in Files.
-const EventsManifestPath = "events-manifest.json"
+// Paths of the files in Files.
+const (
+	// EventsManifestPath is the path of the manifest.
+	EventsManifestPath = "events-manifest.json"
+	// EventsEventTypesPath is the path of the event type registration.
+	EventsEventTypesPath = "events-event-types.json"
+)
