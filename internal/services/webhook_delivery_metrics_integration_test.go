@@ -56,7 +56,7 @@ func TestDL_I26_Metrics(t *testing.T) {
 		"constellation.events.webhook.matched", "constellation.events.webhook.attempts",
 		"constellation.events.webhook.deliveries.dead", "constellation.events.webhook.disabled", "constellation.egress.refused")
 	for _, want := range []string{
-		"constellation.events.webhook.matched{outcome=matched}=",
+		"constellation.events.webhook.matched{outcome=matched}=3",
 		"constellation.events.webhook.attempts{kind=http_status,outcome=retry}=1",
 		"constellation.events.webhook.attempts{kind=none,outcome=success}=1",
 		"constellation.events.webhook.attempts{kind=http_status,outcome=gone}=1",
@@ -73,6 +73,9 @@ func TestDL_I26_Metrics(t *testing.T) {
 		if strings.Contains(text, bad) {
 			t.Fatalf("the metrics have %q:\n%s", bad, text)
 		}
+	}
+	if v, ok := gaugeValue(t, reader, "constellation.events.webhook.due"); !ok || v < 0 {
+		t.Fatalf("the gauge due = %v, found = %v", v, ok)
 	}
 	if h := histogramCount(t, reader, "constellation.events.webhook.attempt.duration"); h < 4 {
 		t.Fatalf("duration count = %d", h)

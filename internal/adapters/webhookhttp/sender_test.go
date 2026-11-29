@@ -163,7 +163,7 @@ func TestSender_Group1AlwaysRefused(t *testing.T) {
 	t.Cleanup(s.Close)
 	for _, host := range []string{
 		"169.254.169.254", "192.0.0.192", "168.63.129.16", "169.254.170.2", "169.254.170.23", "100.100.100.200",
-		"[fd00:ec2::254]", "[fd00:ec2::23]", "[100::1]", "192.88.99.1", "[2001:10::1]", "224.0.0.1",
+		"[fd00:ec2::254]", "0.0.0.0", "0.1.2.3", "[::]", "[::ffff:0.0.0.0]", "[::0.0.0.5]", "[fd00:ec2::23]", "[100::1]", "192.88.99.1", "[2001:10::1]", "224.0.0.1",
 	} {
 		resp := s.Send(context.Background(), request("http://"+host+"/hook", webhook.GenerateSecret()))
 		if resp.Result.Outcome != webhook.Retry || resp.Result.ErrorKind != webhook.KindAddressRefused {

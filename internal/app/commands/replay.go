@@ -101,17 +101,18 @@ func (s *Replay) Range() executor.ExecutorWithReturn[ReplayDeliveryRange, int] {
 
 func (s *Replay) replayOne(ctx context.Context, c ReplayDelivery) (domain.DeliveryView, error) {
 	var out domain.DeliveryView
+	now := s.d.Now()
 	err := s.d.Tx.WithinTx(ctx, func(ctx context.Context) error {
 		if err := s.d.Repo.LockEndpointShared(ctx, c.EndpointID); err != nil {
 			return err
 		}
-		v, err := s.d.Repo.ReplayOne(ctx, c.EndpointID, c.DeliveryID, s.d.Now())
+		v, err := s.d.Repo.ReplayOne(ctx, c.EndpointID, c.DeliveryID, now)
 		if err != nil {
 			return err
 		}
 		out = v
 		if err := s.d.Writer.Write(ctx, audit.Entry{
-			Action: ActionDeliveryReplay, Result: audit.Success, Summary: "Webhook delivery replayed", Time: s.d.Now(),
+			Action: ActionDeliveryReplay, Result: audit.Success, Summary: "Webhook delivery replayed", Time: now,
 			Target:  &audit.Target{Type: AuditTargetDelivery, ID: c.DeliveryID},
 			Details: map[string]any{"endpointId": c.EndpointID, "deliveryId": c.DeliveryID},
 		}); err != nil {

@@ -934,3 +934,20 @@ func histogramCount(t *testing.T, reader sdkmetric.Reader, name string) uint64 {
 	}
 	return n
 }
+
+// gaugeValue returns the value of a float gauge and whether it has a data point.
+func gaugeValue(t *testing.T, reader sdkmetric.Reader, name string) (float64, bool) {
+	t.Helper()
+	var rm metricdata.ResourceMetrics
+	if err := reader.Collect(context.Background(), &rm); err != nil {
+		t.Fatal(err)
+	}
+	for _, sm := range rm.ScopeMetrics {
+		for _, md := range sm.Metrics {
+			if g, ok := md.Data.(metricdata.Gauge[float64]); ok && md.Name == name && len(g.DataPoints) > 0 {
+				return g.DataPoints[len(g.DataPoints)-1].Value, true
+			}
+		}
+	}
+	return 0, false
+}

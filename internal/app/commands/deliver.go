@@ -29,6 +29,9 @@ const (
 	// finishTimeout is the time limit of the writes after an attempt. A stop of
 	// the worker does not cancel them.
 	finishTimeout = 15 * time.Second
+	// secretsTimeout is the time limit to read the signing secrets. It keeps the
+	// lease bound strict.
+	secretsTimeout = 10 * time.Second
 	// SpanDeliver is the name of the span of one delivery.
 	SpanDeliver = "webhook.deliver"
 )
@@ -110,10 +113,11 @@ func (s *Deliver) Process(ctx context.Context, c domain.ClaimedDelivery) {
 		attribute.String("constellation.webhook.delivery_id", c.Delivery.ID)))
 	defer span.End()
 
-	began := time.Now()
 	started := s.d.Now().UTC()
 	var resp webhooksender.Response
-	secrets, err := s.loadSecrets(ctx, c, started)
+	sctx, scancel := context.WithTimeout(ctx, secretsTimeout)
+	secrets, err := s.loadSecrets(sctx, c, started)
+	scancel()
 	switch {
 	case err != nil && ctx.Err() == nil:
 		// The secret cannot be read. The log has no secret and no error text.
@@ -127,7 +131,7 @@ func (s *Deliver) Process(ctx context.Context, c domain.ClaimedDelivery) {
 			URL: c.Endpoint.URL, MessageID: c.Message.WebhookID(), Body: c.Message.Payload, Secrets: secrets, Time: started,
 		})
 	}
-	elapsed := time.Since(began)
+	elapsed := s.d.Now().Sub(started)
 
 	fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
