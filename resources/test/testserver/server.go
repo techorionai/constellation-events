@@ -15,6 +15,7 @@ import (
 	clientvk "github.com/techorionai/constellation-platform-go/clients/valkey"
 	platformconfig "github.com/techorionai/constellation-platform-go/config"
 	"github.com/techorionai/constellation-platform-go/retention"
+	"github.com/techorionai/constellation-platform-go/secrets"
 	"go.opentelemetry.io/otel/metric"
 
 	"github.com/techorionai/constellation-events/internal/config"
@@ -31,6 +32,10 @@ type settings struct {
 	lagInterval  time.Duration
 	valkeyACL    bool
 }
+
+// TestMasterKey is the master key of the secrets store of the test servers. It
+// is the base64 text of 32 bytes. It is no secret.
+const TestMasterKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 
 // Option changes a test server.
 type Option func(*settings)
@@ -113,6 +118,10 @@ func (e *Env) StartE(t testing.TB, opts ...Option) (*Server, error) {
 	cfg.Audit.RefusedLimitPerMinute = config.DefaultRefusedLimitPerMinute
 	cfg.Retention.AuditOutbox = retention.Config{Interval: time.Hour, BatchSize: retention.DefaultBatchSize}
 	cfg.Retention.AuditStream = cfg.Retention.AuditOutbox
+	cfg.Retention.Outbox = cfg.Retention.AuditOutbox
+	cfg.Retention.EventStream = cfg.Retention.AuditOutbox
+	cfg.Secrets = secrets.Config{MasterKey: platformconfig.Secret(TestMasterKey), MasterKeyID: "test-key-1"}
+	cfg.Webhooks = config.Webhooks{MaxEndpoints: config.DefaultMaxEndpoints, SecretGrace: config.DefaultSecretGrace}
 	cfg.Lag.Interval = s.lagInterval
 	valkeyUser := ""
 	if s.valkeyACL {

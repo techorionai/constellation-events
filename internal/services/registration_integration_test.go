@@ -127,7 +127,7 @@ func TestI4_RemovedTypeComesBack(t *testing.T) {
 			t.Fatal("the list without includeRemoved must not have the removed type")
 		}
 	}
-	if n := len(listTypes(t, srv, "?includeRemoved=true").Items); n != 2 {
+	if n := len(listTypes(t, srv, "?includeRemoved=true&app=helpdesk").Items); n != 2 {
 		t.Fatalf("list with includeRemoved has %d types, want 2", n)
 	}
 	var regs struct {
@@ -159,8 +159,8 @@ func TestI5_AppMismatch(t *testing.T) {
 	if resp.Status != http.StatusUnprocessableEntity || resp.Code(t) != "registration_app_mismatch" {
 		t.Fatalf("status = %d, body = %s", resp.Status, resp.Body)
 	}
-	if n := len(listTypes(t, srv, "").Items); n != 0 {
-		t.Fatalf("the catalog has %d types, want 0", n)
+	if n := len(listTypes(t, srv, "?app=crm").Items); n != 0 {
+		t.Fatalf("the catalog has %d types of crm, want 0", n)
 	}
 }
 

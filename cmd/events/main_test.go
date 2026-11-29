@@ -44,3 +44,24 @@ func TestHealthcheckAddress(t *testing.T) {
 		t.Fatalf("exit code = %d, want 1", got)
 	}
 }
+
+// The command rewrap-secrets exits 2 for a wrong argument, and 1 for a config
+// without the master key.
+func TestRewrapSecretsArguments(t *testing.T) {
+	for name, args := range map[string][]string{
+		"extra argument": {"rewrap-secrets", "x"},
+		"batch too low":  {"rewrap-secrets", "--batch-size", "0"},
+		"batch too high": {"rewrap-secrets", "--batch-size", "1001"},
+		"unknown flag":   {"rewrap-secrets", "--nope"},
+	} {
+		var stdout, stderr bytes.Buffer
+		if got := run(args, &stdout, &stderr); got != 2 {
+			t.Fatalf("%s: exit code = %d, want 2", name, got)
+		}
+	}
+	t.Setenv("EVENTS_SECRETS__MASTER_KEY", "")
+	var stdout, stderr bytes.Buffer
+	if got := run([]string{"rewrap-secrets"}, &stdout, &stderr); got != 1 {
+		t.Fatalf("no config: exit code = %d, want 1", got)
+	}
+}

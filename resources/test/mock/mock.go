@@ -4,15 +4,18 @@ package mock
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
 	"github.com/techorionai/constellation-platform-go/audit"
+	"github.com/techorionai/constellation-platform-go/outbox"
 	"github.com/techorionai/constellation-platform-go/transaction"
 
 	"github.com/techorionai/constellation-events/internal/domain"
 	"github.com/techorionai/constellation-events/internal/ports/registrations"
 	"github.com/techorionai/constellation-events/internal/ports/streams"
+	"github.com/techorionai/constellation-events/internal/ports/webhookendpoints"
 )
 
 var (
@@ -172,4 +175,202 @@ func (m *AuditWriter) Entries() []audit.Entry {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return append([]audit.Entry(nil), m.entries...)
+}
+
+var (
+	_ webhookendpoints.Repository = (*Endpoints)(nil)
+	_ webhookendpoints.Secrets    = (*SecretStore)(nil)
+	_ outbox.Writer               = (*EventWriter)(nil)
+)
+
+// Endpoints is an in-memory mock of the endpoint store. It does not roll back.
+type Endpoints struct {
+	// Err is the error of each method. A nil value means no error.
+	Err error
+	// Unknown is the set of event types that UnknownTypes reports. If nil, no
+	// type is unknown.
+	Unknown map[string]bool
+
+	mu    sync.Mutex
+	items map[string]domain.WebhookEndpoint
+	order []string
+}
+
+// Insert adds the endpoint.
+func (m *Endpoints) Insert(_ context.Context, e domain.WebhookEndpoint, limit int) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Err != nil {
+		return m.Err
+	}
+	if len(m.items) >= limit {
+		return webhookendpoints.ErrLimitExceeded
+	}
+	if m.items == nil {
+		m.items = map[string]domain.WebhookEndpoint{}
+	}
+	m.items[e.ID] = e
+	m.order = append(m.order, e.ID)
+	return nil
+}
+
+// Get returns the endpoint.
+func (m *Endpoints) Get(_ context.Context, id string) (domain.WebhookEndpoint, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Err != nil {
+		return domain.WebhookEndpoint{}, m.Err
+	}
+	e, ok := m.items[id]
+	if !ok {
+		return domain.WebhookEndpoint{}, webhookendpoints.ErrNotFound
+	}
+	return e, nil
+}
+
+// GetForUpdate is Get.
+func (m *Endpoints) GetForUpdate(ctx context.Context, id string) (domain.WebhookEndpoint, error) {
+	return m.Get(ctx, id)
+}
+
+// Update stores the endpoint and adds 1 to the revision.
+func (m *Endpoints) Update(_ context.Context, e domain.WebhookEndpoint) (domain.WebhookEndpoint, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Err != nil {
+		return domain.WebhookEndpoint{}, m.Err
+	}
+	if _, ok := m.items[e.ID]; !ok {
+		return domain.WebhookEndpoint{}, webhookendpoints.ErrNotFound
+	}
+	e.Revision++
+	m.items[e.ID] = e
+	return e, nil
+}
+
+// Delete deletes the endpoint.
+func (m *Endpoints) Delete(_ context.Context, id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Err != nil {
+		return m.Err
+	}
+	if _, ok := m.items[id]; !ok {
+		return webhookendpoints.ErrNotFound
+	}
+	delete(m.items, id)
+	return nil
+}
+
+// List returns the endpoints in the order of the insert, newest first. It
+// ignores the cursor.
+func (m *Endpoints) List(_ context.Context, _ *webhookendpoints.Cursor, limit int) ([]domain.WebhookEndpoint, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Err != nil {
+		return nil, m.Err
+	}
+	var out []domain.WebhookEndpoint
+	for i := len(m.order) - 1; i >= 0 && len(out) < limit; i-- {
+		if e, ok := m.items[m.order[i]]; ok {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
+// UnknownTypes returns the names in Unknown.
+func (m *Endpoints) UnknownTypes(_ context.Context, names []string) ([]string, error) {
+	if m.Err != nil {
+		return nil, m.Err
+	}
+	var out []string
+	for _, n := range names {
+		if m.Unknown[n] {
+			out = append(out, n)
+		}
+	}
+	return out, nil
+}
+
+// CountByState counts the endpoints.
+func (m *Endpoints) CountByState(context.Context) (enabled, disabled int, err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, e := range m.items {
+		if e.Enabled {
+			enabled++
+		} else {
+			disabled++
+		}
+	}
+	return enabled, disabled, nil
+}
+
+// Unavailable tells whether err is ErrUnavailable.
+func (m *Endpoints) Unavailable(err error) bool {
+	return errors.Is(err, webhookendpoints.ErrUnavailable)
+}
+
+// SecretStore is an in-memory mock of the secrets store.
+type SecretStore struct {
+	// PutErr is the error of Put. A nil value means no error.
+	PutErr error
+
+	mu    sync.Mutex
+	items map[string]string
+}
+
+// Put stores the secret.
+func (m *SecretStore) Put(_ context.Context, id, slot, secret string) error {
+	if m.PutErr != nil {
+		return m.PutErr
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.items == nil {
+		m.items = map[string]string{}
+	}
+	m.items[id+"/"+slot] = secret
+	return nil
+}
+
+// Get returns the secret.
+func (m *SecretStore) Get(_ context.Context, id, slot string) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	v, ok := m.items[id+"/"+slot]
+	if !ok {
+		return "", webhookendpoints.ErrNotFound
+	}
+	return v, nil
+}
+
+// Delete deletes the secret.
+func (m *SecretStore) Delete(_ context.Context, id, slot string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.items, id+"/"+slot)
+	return nil
+}
+
+// EventWriter is a mock of the event writer. It keeps the events.
+type EventWriter struct {
+	mu     sync.Mutex
+	events []outbox.Event
+}
+
+// Write keeps the events.
+func (m *EventWriter) Write(_ context.Context, events ...outbox.Event) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.events = append(m.events, events...)
+	return nil
+}
+
+// Events returns the events that the writer kept.
+func (m *EventWriter) Events() []outbox.Event {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]outbox.Event(nil), m.events...)
 }

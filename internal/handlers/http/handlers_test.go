@@ -129,19 +129,31 @@ func TestU4_CallerCheck(t *testing.T) {
 	}
 }
 
-// U5: each of the 5 routes has its scope from x-required-scopes. A route with
+// U5 and U1: each of the 17 routes has its scope from x-required-scopes. A route with
 // no entry gives 500.
 func TestU5_ScopeTable(t *testing.T) {
 	table, err := httpapi.NewScopeTable(openapi.Spec)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{
-		"GET /v1/event-type-registrations":       "events:catalog:read",
-		"PUT /v1/event-type-registrations/{app}": "events:event_type:register",
-		"GET /v1/event-type-registrations/{app}": "events:catalog:read",
-		"GET /v1/event-types":                    "events:catalog:read",
-		"GET /v1/event-types/{type}":             "events:catalog:read",
+	want := map[string]string{ //nolint:gosec // The map has scope names, not credentials.
+		"GET /v1/event-type-registrations":                               "events:catalog:read",
+		"PUT /v1/event-type-registrations/{app}":                         "events:event_type:register",
+		"GET /v1/event-type-registrations/{app}":                         "events:catalog:read",
+		"GET /v1/event-types":                                            "events:catalog:read",
+		"GET /v1/event-types/{type}":                                     "events:catalog:read",
+		"POST /v1/webhook-endpoints":                                     "events:webhook_endpoint:write",
+		"GET /v1/webhook-endpoints":                                      "events:webhook_endpoint:read",
+		"GET /v1/webhook-endpoints/{id}":                                 "events:webhook_endpoint:read",
+		"PATCH /v1/webhook-endpoints/{id}":                               "events:webhook_endpoint:write",
+		"DELETE /v1/webhook-endpoints/{id}":                              "events:webhook_endpoint:write",
+		"POST /v1/webhook-endpoints/{id}/enable":                         "events:webhook_endpoint:write",
+		"POST /v1/webhook-endpoints/{id}/disable":                        "events:webhook_endpoint:write",
+		"POST /v1/webhook-endpoints/{id}/rotate-secret":                  "events:webhook_endpoint:write",
+		"GET /v1/webhook-endpoints/{id}/deliveries":                      "events:webhook_delivery:read",
+		"GET /v1/webhook-endpoints/{id}/deliveries/{deliveryId}":         "events:webhook_delivery:read",
+		"POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay": "events:webhook_delivery:replay",
+		"POST /v1/webhook-endpoints/{id}/deliveries/replay":              "events:webhook_delivery:replay",
 	}
 	if len(table) != len(want) {
 		t.Fatalf("table = %v", table)
@@ -159,7 +171,7 @@ func TestU5_ScopeTable(t *testing.T) {
 	}).Handler()
 	for route := range want {
 		method, path, _ := strings.Cut(route, " ")
-		path = strings.NewReplacer("{app}", "helpdesk", "{type}", "helpdesk.ticket.created").Replace(path)
+		path = strings.NewReplacer("{app}", "helpdesk", "{type}", "helpdesk.ticket.created", "{id}", testID, "{deliveryId}", testID).Replace(path)
 		if rec := do(h, method, path, "service", ""); rec.Code != http.StatusInternalServerError {
 			t.Fatalf("%s: status = %d, want 500", route, rec.Code)
 		}

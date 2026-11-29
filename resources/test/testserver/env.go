@@ -74,6 +74,7 @@ var clientSpecs = []Client{
 	{ID: "sales-svc", App: "sales", Roles: []string{"events:producer"}},
 	{ID: "reader-svc", App: "reader", Roles: []string{"events:reader"}},
 	{ID: "noroles-svc", App: "noroles"},
+	{ID: "webhook-admin-svc", App: "webhookadmin", Roles: []string{"events:webhook_admin"}},
 }
 
 // Env holds the containers and the identity fixture. Many servers can share one
@@ -391,6 +392,8 @@ func (e *Env) ContainerEnv(t testing.TB) map[string]string {
 		"EVENTS_CLIENT__ALLOW_INSECURE_HTTP":   "true",
 		"EVENTS_IDENTITY__URL":                 "http://identity:8080",
 		"EVENTS_IDENTITY__ALLOW_INSECURE_HTTP": "true",
+		"EVENTS_SECRETS__MASTER_KEY":           base64.StdEncoding.EncodeToString(make([]byte, 32)),
+		"EVENTS_SECRETS__MASTER_KEY_ID":        "test",
 	}
 }
 
