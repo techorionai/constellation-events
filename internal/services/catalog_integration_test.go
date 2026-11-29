@@ -122,7 +122,7 @@ func TestI12_ParallelStart(t *testing.T) {
 	if err := conn.QueryRow(context.Background(), `SELECT count(*), max(version), bool_or(dirty) FROM schema_migrations`).Scan(&rows, &version, &dirty); err != nil {
 		t.Fatal(err)
 	}
-	if rows != 1 || version != 2 || dirty {
+	if rows != 1 || version != 3 || dirty {
 		t.Fatalf("schema_migrations: rows = %d, version = %d, dirty = %v", rows, version, dirty)
 	}
 }

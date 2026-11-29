@@ -118,6 +118,9 @@ func (lt *lagTest) metrics() metrics {
 		for _, md := range sm.Metrics {
 			switch d := md.Data.(type) {
 			case metricdata.Gauge[float64]:
+				if md.Name != "constellation.events.consumer.lag" {
+					continue
+				}
 				for _, p := range d.DataPoints {
 					st, _ := p.Attributes.Value("stream")
 					gr, _ := p.Attributes.Value("group")
@@ -134,6 +137,11 @@ func (lt *lagTest) metrics() metrics {
 					}
 				}
 			case metricdata.Sum[int64]:
+				// The fan-out consumers and the webhook delivery use counters on
+				// the same provider.
+				if md.Name != "constellation.events.lag.errors" {
+					continue
+				}
 				for _, p := range d.DataPoints {
 					op, _ := p.Attributes.Value("operation")
 					m.errors[op.AsString()] += p.Value
@@ -188,7 +196,9 @@ func TestLag_I1_TwoGroups(t *testing.T) {
 	m := lt.waitFor("lag of audit and workflows", func(m metrics) bool {
 		return between("helpdesk/audit", 40, 55)(m) && between("helpdesk/workflows", 60, 75)(m)
 	})
-	if m.collected == nil || m.groups == nil || *m.groups != 2 {
+	// The group events.webhooks of the fan-out is on each stream too, so the
+	// count is more than the 2 groups of the test.
+	if m.collected == nil || m.groups == nil || *m.groups < 2 {
 		g := int64(-1)
 		if m.groups != nil {
 			g = *m.groups
