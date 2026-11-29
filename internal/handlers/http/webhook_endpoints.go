@@ -16,7 +16,6 @@ import (
 
 	"github.com/techorionai/constellation-events/internal/app/commands"
 	"github.com/techorionai/constellation-events/internal/app/queries"
-	apperrors "github.com/techorionai/constellation-events/internal/common/errors"
 	"github.com/techorionai/constellation-events/internal/domain"
 	"github.com/techorionai/constellation-events/internal/handlers/http/gen"
 	"github.com/techorionai/constellation-events/internal/ports/webhookendpoints"
@@ -41,8 +40,8 @@ var endpointActions = map[string]string{
 }
 
 // isEndpointRoute tells whether the method and the path name one of the 8
-// operations of the endpoint resource. The routes of the deliveries are not
-// in the set.
+// operations of the endpoint resource or one of the 4 operations of the
+// deliveries. The contract gives the no-store headers to all of them.
 func isEndpointRoute(method, path string) bool {
 	rest, ok := strings.CutPrefix(path, endpointsPath)
 	if !ok {
@@ -59,7 +58,12 @@ func isEndpointRoute(method, path string) bool {
 	case 1:
 		return method == http.MethodGet || method == http.MethodPatch || method == http.MethodDelete
 	case 2:
-		return method == http.MethodPost && (parts[1] == "enable" || parts[1] == "disable" || parts[1] == "rotate-secret")
+		return method == http.MethodPost && (parts[1] == "enable" || parts[1] == "disable" || parts[1] == "rotate-secret") ||
+			method == http.MethodGet && parts[1] == "deliveries"
+	case 3:
+		return parts[1] == "deliveries" && (method == http.MethodGet || method == http.MethodPost && parts[2] == "replay")
+	case 4:
+		return parts[1] == "deliveries" && parts[3] == "replay" && method == http.MethodPost
 	}
 	return false
 }
@@ -338,26 +342,4 @@ func (s *Server) WebhookEndpointsRotateSecret(ctx context.Context, req gen.Webho
 	return gen.WebhookEndpointsRotateSecret200JSONResponse{
 		Body: toGenWithSecret(res.Endpoint, res.Secret), Headers: gen.WebhookEndpointsRotateSecret200ResponseHeaders{CacheControl: "no-store", Pragma: "no-cache"},
 	}, nil
-}
-
-var errNotImplemented = apperrors.NewProblem(http.StatusNotImplemented, "not_implemented", "The operation is not implemented.")
-
-// WebhookDeliveriesList is not implemented in this version.
-func (s *Server) WebhookDeliveriesList(context.Context, gen.WebhookDeliveriesListRequestObject) (gen.WebhookDeliveriesListResponseObject, error) {
-	return nil, errNotImplemented
-}
-
-// WebhookDeliveriesReplayRange is not implemented in this version.
-func (s *Server) WebhookDeliveriesReplayRange(context.Context, gen.WebhookDeliveriesReplayRangeRequestObject) (gen.WebhookDeliveriesReplayRangeResponseObject, error) {
-	return nil, errNotImplemented
-}
-
-// WebhookDeliveriesGet is not implemented in this version.
-func (s *Server) WebhookDeliveriesGet(context.Context, gen.WebhookDeliveriesGetRequestObject) (gen.WebhookDeliveriesGetResponseObject, error) {
-	return nil, errNotImplemented
-}
-
-// WebhookDeliveriesReplay is not implemented in this version.
-func (s *Server) WebhookDeliveriesReplay(context.Context, gen.WebhookDeliveriesReplayRequestObject) (gen.WebhookDeliveriesReplayResponseObject, error) {
-	return nil, errNotImplemented
 }

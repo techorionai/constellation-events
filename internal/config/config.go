@@ -64,6 +64,9 @@ type Retention struct {
 	EventStream retention.Config `envPrefix:"EVENT_STREAM__"`
 	AuditOutbox retention.Config `envPrefix:"AUDIT_OUTBOX__"`
 	AuditStream retention.Config `envPrefix:"AUDIT_STREAM__"`
+	// WebhookMessages is the job that deletes the webhook messages. The cascade
+	// deletes their deliveries and attempts.
+	WebhookMessages retention.Config `envPrefix:"WEBHOOK_MESSAGES__"`
 }
 
 // Audit is the config of the audit entries.
@@ -175,6 +178,9 @@ func (c Config) Validate() error {
 	}
 	if err := c.Retention.EventStream.Validate(); err != nil {
 		errs = append(errs, fmt.Errorf("%sRETENTION__EVENT_STREAM__*: %w", Prefix, err))
+	}
+	if err := c.Retention.WebhookMessages.Validate(); err != nil {
+		errs = append(errs, fmt.Errorf("%sRETENTION__WEBHOOK_MESSAGES__*: %w", Prefix, err))
 	}
 	errs = append(errs, c.Webhooks.validate()...)
 	if err := c.Retention.AuditOutbox.Validate(); err != nil {

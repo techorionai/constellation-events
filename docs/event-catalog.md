@@ -104,7 +104,7 @@ The events service is an app of the catalog. It registers its own event types at
 | `events.webhook_endpoint.updated` | An update changes an endpoint. | `endpointId`, `changedFields` (`url`, `description`, `eventTypes`, `filter`) |
 | `events.webhook_endpoint.deleted` | An admin deletes an endpoint. | `endpointId` |
 | `events.webhook_endpoint.enabled` | An admin enables a disabled endpoint. | `endpointId` |
-| `events.webhook_endpoint.disabled` | An admin disables an enabled endpoint. | `endpointId`, `reason` (`admin`) |
+| `events.webhook_endpoint.disabled` | An admin disables an enabled endpoint, or the service disables it. | `endpointId`, `reason` (`admin`, `failing`, or `gone`) |
 | `events.webhook_endpoint.secret_rotated` | An admin rotates the secret. | `endpointId` |
 
 The subject of each event is `webhook-endpoints/<id>`, where `<id>` is the ID of the endpoint. The data has no URL, no description, no filter, and no secret. The actor is the verified principal of the request. A change that changes nothing (an update with the same values, an enable of an enabled endpoint, a disable of a disabled endpoint) writes no event and no audit entry.
@@ -117,6 +117,11 @@ The subject of each event is `webhook-endpoints/<id>`, where `<id>` is the ID of
 | `POST /v1/webhook-endpoints/{id}/enable` | `events:webhook_endpoint:enable` |
 | `POST /v1/webhook-endpoints/{id}/disable` | `events:webhook_endpoint:disable` |
 | `POST /v1/webhook-endpoints/{id}/rotate-secret` | `events:webhook_endpoint:rotate_secret` |
+
+| `POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay` | `events:webhook_delivery:replay`. The target has the type `webhook_delivery` and the ID of the delivery. |
+| `POST /v1/webhook-endpoints/{id}/deliveries/replay` | `events:webhook_delivery:replay`. The target has the type `webhook_endpoint` and the ID of the endpoint. The `details` have `from`, `to`, `statuses`, and `count`. |
+
+The automatic disable by the service (the reasons `failing` and `gone`) writes the entry `events:webhook_endpoint:disable` with the service client as the actor, and the event `events.webhook_endpoint.disabled` with the service actor. The `details` have `endpointId`, `reason`, and `deadDeliveries`. They have no URL. An admin disable has `deadDeliveries` too.
 
 The target of each entry has the type `webhook_endpoint` and the ID of the endpoint. The `details` of a `success` entry have `endpointId`, and as they apply, `changedFields`, `eventTypes`, `reason`, and `url`. The `url` has only the scheme, the host, and the port. It has no user info, no path, no query, and no fragment, because receivers put a token in the path. A URL that does not parse gives no `url`. An `invalid` entry (422 of a create or an update) has `details.code` and `details.fields` (the JSON Pointers), and no value of the request. A `denied` entry (403 on one of the 6 write routes) has `details.code` `forbidden`. A 403 on a read route writes no entry. A 404 writes no entry.
 

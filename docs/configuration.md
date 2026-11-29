@@ -35,6 +35,15 @@ The service reads its settings from environment variables with the prefix `EVENT
 | `EVENTS_WEBHOOKS__ALLOWED_TARGET_CIDRS` | empty | Comma list of CIDR prefixes | Prefixes that the address rules accept. They accept only loopback, link-local, and group 2 addresses. They never accept a metadata address. The service writes one `warn` log record at start when a webhook address setting is not the default. |
 | `EVENTS_WEBHOOKS__MAX_ENDPOINTS` | `100` | `1` to `1000` | Largest number of endpoints. A create over the maximum gives 422 `limit_exceeded`. |
 | `EVENTS_WEBHOOKS__SECRET_GRACE` | `24h` | `0` to `168h` | Time in which the previous secret stays valid after a rotation. `0` turns the grace time off. |
+| `EVENTS_WEBHOOKS__DISCOVERY_INTERVAL` | `30s` | `5s` to `5m` | Time between two reads of the registered apps. The fan-out starts one consumer for each new app. |
+| `EVENTS_WEBHOOKS__POLL_INTERVAL` | `1s` | `100ms` to `1m` | Time between two claims of due deliveries. |
+| `EVENTS_WEBHOOKS__WORKERS` | `8` | `1` to `64` | Largest number of sends that run at the same time in one instance. |
+| `EVENTS_WEBHOOKS__ENDPOINT_CONCURRENCY` | `4` | `1` to `64` | Largest number of open sends to one endpoint, across all instances. |
+| `EVENTS_WEBHOOKS__ATTEMPT_TIMEOUT` | `15s` | `1s` to `60s` | Time limit of one attempt, and of the response headers. The lease of a claim is this time plus 30 s. |
+| `EVENTS_WEBHOOKS__RETRY__INITIAL_INTERVAL`, `EVENTS_WEBHOOKS__RETRY__MAX_INTERVAL` | `5s`, `1h` | `1s` to `24h`. The initial interval is not larger than the maximum interval. | Backoff of the retries. |
+| `EVENTS_WEBHOOKS__MAX_AGE` | `24h` | `1h` to `72h` | Time after which the service stops the retries of a delivery. The delivery is then `dead`. |
+| `EVENTS_WEBHOOKS__DISABLE_AFTER` | `72h` | `1h` to `720h` | Time of failures after which the service disables an endpoint. |
+| `EVENTS_RETENTION__WEBHOOK_MESSAGES__PERIOD` | `168h` (7 days) | `0` or more | Age after which the job deletes the webhook messages. The cascade deletes their deliveries and attempts. `INTERVAL` and `BATCH_SIZE` have the same rules and defaults as the other jobs. |
 | `EVENTS_RETENTION__OUTBOX__PERIOD`, `EVENTS_RETENTION__EVENT_STREAM__PERIOD` | `72h` (3 days) | `0` or more | Age after which the job deletes published rows of the event outbox, or trims the event stream `events.stream:events`. `INTERVAL` and `BATCH_SIZE` have the same rules and defaults as the audit jobs. |
 
 The audience of the service is the constant `events`. The service does not read `EVENTS_AUTH__AUDIENCE`. A value in that variable has no effect.

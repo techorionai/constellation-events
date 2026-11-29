@@ -18,6 +18,7 @@ import (
 	auditpg "github.com/techorionai/constellation-platform-go/audit/postgres"
 	"github.com/techorionai/constellation-platform-go/auth/clientcred"
 	"github.com/techorionai/constellation-platform-go/auth/jwt"
+	"github.com/techorionai/constellation-platform-go/celexpr"
 	"github.com/techorionai/constellation-platform-go/clientinfo"
 	"github.com/techorionai/constellation-platform-go/clients/identity"
 	clientpg "github.com/techorionai/constellation-platform-go/clients/postgres"
@@ -45,11 +46,13 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/techorionai/constellation-events/api/openapi"
 	"github.com/techorionai/constellation-events/internal/adapters/postgres"
 	secretsadapter "github.com/techorionai/constellation-events/internal/adapters/secrets"
 	vkadapter "github.com/techorionai/constellation-events/internal/adapters/valkey"
+	"github.com/techorionai/constellation-events/internal/adapters/webhookhttp"
 	"github.com/techorionai/constellation-events/internal/app/commands"
 	"github.com/techorionai/constellation-events/internal/app/queries"
 	apperrors "github.com/techorionai/constellation-events/internal/common/errors"
@@ -64,10 +67,22 @@ import (
 // appName is the app key of the service.
 const appName = "events"
 
+// webhookGroup is the name of the consumer group of the fan-out.
+const webhookGroup = "webhooks"
+
+// defaultFanOutClaimIdle is the idle time after which the fan-out takes a
+// pending message again.
+const defaultFanOutClaimIdle = 30 * time.Second
+
 type options struct {
-	log   *slog.Logger
-	clock func() time.Time
-	meter metric.MeterProvider
+	log         *slog.Logger
+	clock       func() time.Time
+	meter       metric.MeterProvider
+	version     string
+	fanoutIdle  time.Duration
+	tracer      trace.TracerProvider
+	evalHook    func(ctx context.Context, p *celexpr.Program, vars map[string]any) (bool, error)
+	evalTimeout time.Duration
 }
 
 // Option changes the composition. The options are for tests. Production code
@@ -84,8 +99,26 @@ func WithClock(now func() time.Time) Option { return func(o *options) { o.clock 
 // is the global provider.
 func WithMeterProvider(mp metric.MeterProvider) Option { return func(o *options) { o.meter = mp } }
 
+// WithVersion sets the version for the header User-Agent of the webhook
+// requests.
+func WithVersion(v string) Option { return func(o *options) { o.version = v } }
+
+// WithFanOutClaimIdle sets the idle time after which the fan-out takes a
+// pending message again. It is for tests. The default is 30 seconds.
+func WithFanOutClaimIdle(d time.Duration) Option { return func(o *options) { o.fanoutIdle = d } }
+
+// WithTracerProvider sets the tracer provider of the delivery spans. The default
+// is the global provider.
+func WithTracerProvider(tp trace.TracerProvider) Option { return func(o *options) { o.tracer = tp } }
+
+// WithFilterEval replaces the evaluation of the webhook filters and sets the
+// time limit of one evaluation. It is for tests.
+func WithFilterEval(timeout time.Duration, f func(ctx context.Context, p *celexpr.Program, vars map[string]any) (bool, error)) Option {
+	return func(o *options) { o.evalTimeout, o.evalHook = timeout, f }
+}
+
 func newOptions(opts []Option) options {
-	o := options{log: slog.Default()}
+	o := options{log: slog.Default(), fanoutIdle: defaultFanOutClaimIdle}
 	for _, opt := range opts {
 		opt(&o)
 	}
@@ -118,6 +151,13 @@ type App struct {
 	stopLag context.CancelFunc
 	lagWG   sync.WaitGroup
 	lag     *lag.Worker
+
+	stopFanout  context.CancelFunc
+	fanoutWG    sync.WaitGroup
+	stopDeliver context.CancelFunc
+	deliverWG   sync.WaitGroup
+	sender      *webhookhttp.Sender
+	dueReg      metric.Registration
 
 	serveWG   sync.WaitGroup
 	closeOnce sync.Once
@@ -300,8 +340,10 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 		return nil, fmt.Errorf("make the event writer: %w", err)
 	}
 	endpointRepo := postgres.NewWebhookEndpoints(a.db.Pool)
+	deliveryRepo := postgres.NewWebhookDeliveries(a.db.Pool)
+	secretStore := secretsadapter.New(secrets.NewService(ring, secretspg.NewRepository(a.db.Pool)))
 	endpoints, err := commands.NewWebhookEndpoints(commands.WebhookEndpointsDeps{
-		Repo: endpointRepo, Secrets: secretsadapter.New(secrets.NewService(ring, secretspg.NewRepository(a.db.Pool))),
+		Repo: endpointRepo, Secrets: secretStore, Deliveries: deliveryRepo,
 		Tx: txpg.NewTransactor(a.db.Pool), Writer: writer, Events: eventWriter, Rules: rules,
 		Limiter: limiter, MaxEndpoints: cfg.Webhooks.MaxEndpoints, SecretGrace: cfg.Webhooks.SecretGrace,
 		Notify: notify, Log: log, Now: o.clock,
@@ -323,6 +365,19 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 	}()
 
 	if err := a.startWebhookGauge(endpointRepo, o); err != nil {
+		return nil, err
+	}
+	replay, err := commands.NewReplay(commands.ReplayDeps{
+		Repo: deliveryRepo, Endpoints: endpointRepo, Tx: txpg.NewTransactor(a.db.Pool), Writer: writer,
+		Limiter: limiter, Notify: notify, Log: log, Now: o.clock,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := a.startWebhookWorkers(ctx, o, workerDeps{
+		repo: repo, deliveries: deliveryRepo, secrets: secretStore, writer: writer, events: eventWriter,
+		policy: policy, notify: notify,
+	}); err != nil {
 		return nil, err
 	}
 	proxies, err := cfg.HTTP.TrustedProxyPrefixes()
@@ -352,6 +407,11 @@ func Start(ctx context.Context, cfg config.Config, opts ...Option) (_ *App, err 
 		RotateEndpoint:      wrap(endpoints.RotateSecret(), "RotateWebhookEndpointSecret", observe),
 		GetEndpoint:         wrap(queries.NewGetWebhookEndpoint(endpointRepo), "GetWebhookEndpoint", observe),
 		ListEndpoints:       wrap(queries.NewListWebhookEndpoints(endpointRepo), "ListWebhookEndpoints", observe),
+		ListDeliveries:      wrap(queries.NewListWebhookDeliveries(deliveryRepo, endpointRepo), "ListWebhookDeliveries", observe),
+		GetDelivery:         wrap(queries.NewGetWebhookDelivery(deliveryRepo, endpointRepo), "GetWebhookDelivery", observe),
+		ReplayDelivery:      wrap(replay.One(), "ReplayWebhookDelivery", observe),
+		ReplayRange:         wrap(replay.Range(), "ReplayWebhookDeliveryRange", observe),
+		AuditDeniedReplay:   replay.AuditDenied,
 		MaxBodyBytes:        cfg.MaxBodyBytes,
 		Verifier:            a.verify,
 		Scopes:              scopes,
@@ -416,6 +476,22 @@ func (a *App) release(ctx context.Context) {
 		}
 		if a.stopTypes != nil {
 			a.stopTypes()
+		}
+		// The fan-out stops first, then the delivery worker. The worker cancels
+		// the open sends and gives their leases back before the clients close.
+		if a.stopFanout != nil {
+			a.stopFanout()
+			a.fanoutWG.Wait()
+		}
+		if a.stopDeliver != nil {
+			a.stopDeliver()
+			a.deliverWG.Wait()
+		}
+		if a.sender != nil {
+			a.sender.Close()
+		}
+		if a.dueReg != nil {
+			_ = a.dueReg.Unregister()
 		}
 		if a.stopPublisher != nil {
 			a.stopPublisher()
@@ -564,6 +640,10 @@ func (a *App) startRelays(ctx context.Context, _ options) (auditRelay, eventsRel
 	if err != nil {
 		return nil, nil, fmt.Errorf("make the event outbox purger: %w", err)
 	}
+	messagePurger, err := retentionpg.NewTablePurger(a.db.Pool, retentionpg.TableSpec{Table: "webhook_messages", TimeColumn: "received_at"})
+	if err != nil {
+		return nil, nil, fmt.Errorf("make the webhook message purger: %w", err)
+	}
 	locker, err := retentionpg.NewLocker(a.db.Pool)
 	if err != nil {
 		return nil, nil, fmt.Errorf("make the retention locker: %w", err)
@@ -579,6 +659,10 @@ func (a *App) startRelays(ctx context.Context, _ options) (auditRelay, eventsRel
 		{
 			Name: "event_stream", Config: r.EventStream, DefaultPeriod: config.DefaultEventRetentionPeriod,
 			Purger: streamsvk.NewTrimPurger(a.kv.Raw, appName),
+		},
+		{
+			Name: "webhook_messages", Config: r.WebhookMessages, DefaultPeriod: config.DefaultWebhookMessageRetentionPeriod,
+			Purger: messagePurger,
 		},
 	}, retention.RunnerOptions{})
 	if err != nil {

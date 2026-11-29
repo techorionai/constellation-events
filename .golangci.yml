@@ -31,6 +31,7 @@ linters:
             - github.com/santhosh-tekuri/jsonschema/v6
             - github.com/techorionai/constellation-platform-go/egress
             - github.com/techorionai/constellation-platform-go/celexpr
+            - github.com/techorionai/constellation-platform-go/webhook
         # A port imports the domain only.
         ports-domain-only:
           files:

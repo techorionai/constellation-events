@@ -17,6 +17,8 @@ The service gives an age only. It does not give a count of events. The `lag` and
 
 The service reads the `registrations` table. It uses the stream `events.stream:<app>` of each registered app. A producer registers at its start, before it writes events. The lag of a stream of an app with no registration is not reported.
 
+The fan-out of the webhooks reads each stream with the group `events.webhooks`. The lag worker reports this group like each other group. The group starts at the first entry of a new stream, so a new app gives lag until the fan-out has read its events.
+
 The Valkey user of the service has only the read commands that the collection needs on the streams: `XINFO GROUPS`, `XPENDING`, and `XRANGE`. The collection does not write to a stream.
 
 ## Instruments

@@ -64,7 +64,7 @@ func serve(stderr io.Writer) int {
 	}
 	defer func() { _ = tel.Shutdown(context.WithoutCancel(ctx)) }()
 
-	app, err := services.Start(ctx, cfg)
+	app, err := services.Start(ctx, cfg, services.WithVersion(version))
 	if err != nil {
 		slog.ErrorContext(ctx, "the service cannot start", "error", err)
 		return 1

@@ -76,3 +76,8 @@ func AsProblem(err error) (*ProblemError, bool) {
 func NewNotFound(code, detail string) *ProblemError {
 	return NewProblem(http.StatusNotFound, code, detail)
 }
+
+// NewConflict makes a 409 ProblemError with the code.
+func NewConflict(code, detail string) *ProblemError {
+	return NewProblem(http.StatusConflict, code, detail)
+}

@@ -543,24 +543,6 @@ func TestWH_I12_Denied(t *testing.T) {
 	}
 }
 
-// I13: the delivery routes give 501 in this version.
-func TestWH_I13_DeliveriesNotImplemented(t *testing.T) {
-	srv := whServer(t)
-	id := "00000000-0000-4000-8000-000000000001"
-	scopes := []string{"events:webhook_delivery:read", "events:webhook_delivery:replay"}
-	for _, c := range []struct{ method, path, body string }{
-		{http.MethodGet, endpointsURL + "/" + id + "/deliveries", ""},
-		{http.MethodGet, endpointsURL + "/" + id + "/deliveries/" + id, ""},
-		{http.MethodPost, endpointsURL + "/" + id + "/deliveries/" + id + "/replay", ""},
-		{http.MethodPost, endpointsURL + "/" + id + "/deliveries/replay", `{"from":"2026-01-01T00:00:00Z","to":"2026-01-02T00:00:00Z"}`},
-	} {
-		resp := wh(t, srv, c.method, c.path, c.body, scopes...)
-		if resp.Status != http.StatusNotImplemented || resp.Code(t) != "not_implemented" {
-			t.Errorf("%s %s: status = %d, body = %s", c.method, c.path, resp.Status, resp.Body)
-		}
-	}
-}
-
 // I14: the catalog has the 6 own types after the start, and the readiness is 200.
 func TestWH_I14_OwnTypes(t *testing.T) {
 	srv := started(t)
