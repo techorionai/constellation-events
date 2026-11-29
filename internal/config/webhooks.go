@@ -20,7 +20,44 @@ const (
 	MaxMaxEndpoints     = 1000
 	DefaultSecretGrace  = 24 * time.Hour
 	MaxSecretGrace      = 168 * time.Hour
+
+	DefaultDiscoveryInterval = 30 * time.Second
+	MinDiscoveryInterval     = 5 * time.Second
+	MaxDiscoveryInterval     = 5 * time.Minute
+
+	DefaultPollInterval = time.Second
+	MinPollInterval     = 100 * time.Millisecond
+	MaxPollInterval     = time.Minute
+
+	DefaultWorkers = 8
+	MinWorkers     = 1
+	MaxWorkers     = 64
+
+	DefaultEndpointConcurrency = 4
+	MinEndpointConcurrency     = 1
+	MaxEndpointConcurrency     = 64
+
+	DefaultAttemptTimeout = 15 * time.Second
+	MinAttemptTimeout     = time.Second
+	MaxAttemptTimeout     = 60 * time.Second
+
+	DefaultRetryInitialInterval = 5 * time.Second
+	DefaultRetryMaxInterval     = time.Hour
+	MinRetryInterval            = time.Second
+	MaxRetryInterval            = 24 * time.Hour
+
+	DefaultMaxAge = 24 * time.Hour
+	MinMaxAge     = time.Hour
+	MaxMaxAge     = 72 * time.Hour
+
+	DefaultDisableAfter = 72 * time.Hour
+	MinDisableAfter     = time.Hour
+	MaxDisableAfter     = 720 * time.Hour
 )
+
+// DefaultWebhookMessageRetentionPeriod is the default period of the retention
+// job of the webhook messages.
+const DefaultWebhookMessageRetentionPeriod = 7 * 24 * time.Hour
 
 // DefaultEventRetentionPeriod is the default period of the retention jobs of
 // the event outbox and the event stream.
@@ -41,6 +78,32 @@ type Webhooks struct {
 	// SecretGrace is the time in which the previous secret stays valid after a
 	// rotation. 0 turns the grace time off.
 	SecretGrace time.Duration `env:"SECRET_GRACE" envDefault:"24h"`
+	// DiscoveryInterval is the time between two reads of the registered apps.
+	// The fan-out consumer starts for each new app.
+	DiscoveryInterval time.Duration `env:"DISCOVERY_INTERVAL" envDefault:"30s"`
+	// PollInterval is the time between two claims of due deliveries.
+	PollInterval time.Duration `env:"POLL_INTERVAL" envDefault:"1s"`
+	// Workers is the largest number of sends that run at the same time in one
+	// instance.
+	Workers int `env:"WORKERS" envDefault:"8"`
+	// EndpointConcurrency is the largest number of open sends to one endpoint.
+	EndpointConcurrency int `env:"ENDPOINT_CONCURRENCY" envDefault:"4"`
+	// AttemptTimeout is the time limit of one attempt.
+	AttemptTimeout time.Duration `env:"ATTEMPT_TIMEOUT" envDefault:"15s"`
+	// Retry is the backoff of the retries.
+	Retry Retry `envPrefix:"RETRY__"`
+	// MaxAge is the time after which the service stops the retries of a
+	// delivery.
+	MaxAge time.Duration `env:"MAX_AGE" envDefault:"24h"`
+	// DisableAfter is the time of failures after which the service disables an
+	// endpoint.
+	DisableAfter time.Duration `env:"DISABLE_AFTER" envDefault:"72h"`
+}
+
+// Retry is the backoff of the retries of a delivery.
+type Retry struct {
+	InitialInterval time.Duration `env:"INITIAL_INTERVAL" envDefault:"5s"`
+	MaxInterval     time.Duration `env:"MAX_INTERVAL" envDefault:"1h"`
 }
 
 // TargetPrefixes parses AllowedTargetCIDRs.
@@ -89,6 +152,32 @@ func (w Webhooks) validate() []error {
 	}
 	if _, err := w.TargetPrefixes(); err != nil {
 		errs = append(errs, fmt.Errorf("%sWEBHOOKS__ALLOWED_TARGET_CIDRS: %w", Prefix, err))
+	}
+	durations := []struct {
+		name      string
+		v, lo, hi time.Duration
+	}{
+		{"DISCOVERY_INTERVAL", w.DiscoveryInterval, MinDiscoveryInterval, MaxDiscoveryInterval},
+		{"POLL_INTERVAL", w.PollInterval, MinPollInterval, MaxPollInterval},
+		{"ATTEMPT_TIMEOUT", w.AttemptTimeout, MinAttemptTimeout, MaxAttemptTimeout},
+		{"RETRY__INITIAL_INTERVAL", w.Retry.InitialInterval, MinRetryInterval, MaxRetryInterval},
+		{"RETRY__MAX_INTERVAL", w.Retry.MaxInterval, MinRetryInterval, MaxRetryInterval},
+		{"MAX_AGE", w.MaxAge, MinMaxAge, MaxMaxAge},
+		{"DISABLE_AFTER", w.DisableAfter, MinDisableAfter, MaxDisableAfter},
+	}
+	for _, d := range durations {
+		if d.v < d.lo || d.v > d.hi {
+			errs = append(errs, fmt.Errorf("%sWEBHOOKS__%s: must be from %s to %s", Prefix, d.name, d.lo, d.hi))
+		}
+	}
+	if w.Retry.InitialInterval > w.Retry.MaxInterval {
+		errs = append(errs, fmt.Errorf("%sWEBHOOKS__RETRY__INITIAL_INTERVAL: must not be larger than the maximum interval", Prefix))
+	}
+	if w.Workers < MinWorkers || w.Workers > MaxWorkers {
+		errs = append(errs, fmt.Errorf("%sWEBHOOKS__WORKERS: must be from %d to %d", Prefix, MinWorkers, MaxWorkers))
+	}
+	if w.EndpointConcurrency < MinEndpointConcurrency || w.EndpointConcurrency > MaxEndpointConcurrency {
+		errs = append(errs, fmt.Errorf("%sWEBHOOKS__ENDPOINT_CONCURRENCY: must be from %d to %d", Prefix, MinEndpointConcurrency, MaxEndpointConcurrency))
 	}
 	return errs
 }
