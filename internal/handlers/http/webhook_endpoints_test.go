@@ -254,35 +254,6 @@ func TestUpdateNull(t *testing.T) {
 	}
 }
 
-// U16: the 4 delivery operations give 501.
-func TestU16_DeliveriesNotImplemented(t *testing.T) {
-	h := httpapi.New(httpapi.Deps{
-		MaxBodyBytes: 1 << 20,
-		Scopes: httpapi.ScopeTable{
-			"GET /v1/webhook-endpoints/{id}/deliveries":                      {"events:webhook_delivery:read"},
-			"GET /v1/webhook-endpoints/{id}/deliveries/{deliveryId}":         {"events:webhook_delivery:read"},
-			"POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay": {"events:webhook_delivery:replay"},
-			"POST /v1/webhook-endpoints/{id}/deliveries/replay":              {"events:webhook_delivery:replay"},
-		},
-		Verifier: fakeVerifier{"d": {ID: "d1", Type: auth.PrincipalUser, Scopes: []string{"events:webhook_delivery:read", "events:webhook_delivery:replay"}}},
-	}).Handler()
-	for _, r := range [][2]string{
-		{http.MethodGet, "/v1/webhook-endpoints/" + testID + "/deliveries"},
-		{http.MethodGet, "/v1/webhook-endpoints/" + testID + "/deliveries/" + unknownID},
-		{http.MethodPost, "/v1/webhook-endpoints/" + testID + "/deliveries/" + unknownID + "/replay"},
-		{http.MethodPost, "/v1/webhook-endpoints/" + testID + "/deliveries/replay"},
-	} {
-		body := ""
-		if strings.HasSuffix(r[1], "/deliveries/replay") {
-			body = `{"from":"2026-01-01T00:00:00Z","to":"2026-01-02T00:00:00Z"}`
-		}
-		rec := do(h, r[0], r[1], "d", body)
-		if rec.Code != http.StatusNotImplemented || code(t, rec) != "not_implemented" {
-			t.Errorf("%s %s: status = %d, body = %s", r[0], r[1], rec.Code, rec.Body.String())
-		}
-	}
-}
-
 // R4: a key with another case or an unknown key gives 400 and no change.
 func TestUpdateKeyCase(t *testing.T) {
 	for _, body := range []string{`{"Filter":null}`, `{"URL":"https://hooks.example/x"}`, `{"other":1}`} {

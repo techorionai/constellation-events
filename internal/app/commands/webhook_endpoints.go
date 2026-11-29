@@ -89,6 +89,13 @@ type EndpointRef struct {
 	Principal auth.Principal
 }
 
+// OpenDeliveries sets the open deliveries of an endpoint to dead.
+type OpenDeliveries interface {
+	// DeadenOpen sets the pending and sending deliveries of the endpoint to
+	// dead, with the kind endpoint_disabled. It returns the count.
+	DeadenOpen(ctx context.Context, endpointID string, now time.Time) (int, error)
+}
+
 // WebhookEndpointsDeps are the dependencies of the endpoint use cases.
 type WebhookEndpointsDeps struct {
 	Repo    webhookendpoints.Repository
@@ -97,6 +104,9 @@ type WebhookEndpointsDeps struct {
 	Writer  audit.Writer
 	Events  outbox.Writer
 	Rules   *domain.EndpointRules
+	// Deliveries stops the open deliveries of an endpoint that an admin
+	// disables. A nil value means no delivery store.
+	Deliveries OpenDeliveries
 	// Limiter limits the entries of denied and invalid requests.
 	Limiter *RefusedLimiter
 	// MaxEndpoints is the largest number of endpoints.
@@ -452,6 +462,13 @@ func (s *WebhookEndpoints) setEnabled(ctx context.Context, c EndpointRef, enable
 			reason, at := domain.DisabledByAdmin, next.UpdatedAt
 			next.Enabled, next.DisabledReason, next.DisabledAt = false, &reason, &at
 			details["reason"] = reason
+			if s.d.Deliveries != nil {
+				n, err := s.d.Deliveries.DeadenOpen(ctx, cur.ID, next.UpdatedAt)
+				if err != nil {
+					return err
+				}
+				details["deadDeliveries"] = n
+			}
 			action, summary, eventType = ActionEndpointDisable, "Webhook endpoint disabled", EventEndpointDisabled
 			data = map[string]any{"endpointId": cur.ID, "reason": reason}
 		}

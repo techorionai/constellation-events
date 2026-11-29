@@ -21,6 +21,7 @@ import (
 	apperrors "github.com/techorionai/constellation-events/internal/common/errors"
 	"github.com/techorionai/constellation-events/internal/domain"
 	"github.com/techorionai/constellation-events/internal/handlers/http/gen"
+	"github.com/techorionai/constellation-events/internal/ports/webhookdeliveries"
 )
 
 // registerPattern is the route pattern of the register operation.
@@ -50,6 +51,10 @@ type Deps struct {
 	RotateEndpoint    executor.ExecutorWithReturn[commands.EndpointRef, commands.WebhookEndpointWithSecret]
 	GetEndpoint       executor.ExecutorWithReturn[queries.GetWebhookEndpoint, domain.WebhookEndpoint]
 	ListEndpoints     executor.ExecutorWithReturn[queries.ListWebhookEndpoints, queries.ListWebhookEndpointsResult]
+	ListDeliveries    executor.ExecutorWithReturn[queries.ListWebhookDeliveries, queries.ListWebhookDeliveriesResult]
+	GetDelivery       executor.ExecutorWithReturn[queries.GetWebhookDelivery, webhookdeliveries.Detail]
+	ReplayDelivery    executor.ExecutorWithReturn[commands.ReplayDelivery, domain.DeliveryView]
+	ReplayRange       executor.ExecutorWithReturn[commands.ReplayDeliveryRange, int]
 	// MaxBodyBytes is the largest body of a registration.
 	MaxBodyBytes int64
 	// Verifier checks the bearer token of each /v1 request. Scopes gives the
@@ -66,6 +71,10 @@ type Deps struct {
 	// endpoint route that the scope check denies. The target is the path ID. A
 	// nil value writes no entry.
 	AuditDeniedEndpoint func(ctx context.Context, p auth.Principal, action, targetID string)
+	// AuditDeniedReplay writes the audit entry of a replay request that the
+	// scope check denies. targetType and targetID name the delivery for a single
+	// replay and the endpoint for a range replay. A nil value writes no entry.
+	AuditDeniedReplay func(ctx context.Context, p auth.Principal, targetType, targetID string)
 }
 
 // New makes the server.
@@ -115,6 +124,13 @@ func (s *Server) protect(next http.Handler) http.Handler {
 		inner := auth.RequireScopes(scopes...)(next)
 		if action, ok := endpointActions[r.Pattern]; ok {
 			inner = s.auditDeniedEndpoint(scopes, action, auth.RequireScopes(scopes...)(s.readEndpointBody(r.Pattern, next)))
+		}
+		if _, ok := replayTargets[r.Pattern]; ok {
+			body := next
+			if r.Pattern == replayRangePattern {
+				body = s.limitBody(maxReplayBody, next)
+			}
+			inner = s.auditDeniedReplay(scopes, r.Pattern, auth.RequireScopes(scopes...)(body))
 		}
 		if r.Pattern == registerPattern {
 			inner = s.auditDenied(scopes, auth.RequireScopes(scopes...)(s.decodeRegisterBody(next)))
