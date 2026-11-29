@@ -34,7 +34,7 @@ func RewrapSecrets(ctx context.Context, cfg config.SecretsCLI, batchSize int) (s
 		res, err := svc.Rewrap(ctx, batchSize)
 		total.Rewrapped += res.Rewrapped
 		total.Failed = res.Failed
-		total.Conflicts = res.Conflicts
+		total.Conflicts += res.Conflicts
 		if err != nil {
 			return total, err
 		}

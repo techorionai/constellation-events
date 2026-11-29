@@ -18,6 +18,9 @@ var (
 	ErrLimitExceeded = errors.New("too many endpoints")
 	// ErrUnavailable means that a store did not answer.
 	ErrUnavailable = errors.New("the store is not available")
+	// ErrUnreadable means that a stored secret cannot be opened, for example
+	// because its master key is not in the key ring.
+	ErrUnreadable = errors.New("the secret cannot be opened")
 )
 
 // Cursor is the position of a page in the list. The list is in the order of

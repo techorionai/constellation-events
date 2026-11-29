@@ -33,6 +33,9 @@ func (s *Store) Get(ctx context.Context, endpointID, slot string) (string, error
 	if errors.Is(err, secrets.ErrNotFound) {
 		return "", webhookendpoints.ErrNotFound
 	}
+	if errors.Is(err, secrets.ErrUnknownKey) || errors.Is(err, secrets.ErrDecrypt) || errors.Is(err, secrets.ErrUnsupportedFormat) {
+		return "", webhookendpoints.ErrUnreadable
+	}
 	if err != nil {
 		return "", err
 	}

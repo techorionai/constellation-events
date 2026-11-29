@@ -192,6 +192,9 @@ func (r *EndpointRules) CheckFilter(s string) *FieldError {
 	if s == "" {
 		return &FieldError{Field: "/filter", Code: CodeValidationFailed, Message: "The filter has 1 or more characters."}
 	}
+	if strings.ContainsRune(s, 0) {
+		return &FieldError{Field: "/filter", Code: CodeInvalidFilter, Message: "The filter has a NUL character."}
+	}
 	if err := r.filter.Check(s); err != nil {
 		msg := "The filter does not compile."
 		var ce *celexpr.CompileError
@@ -203,12 +206,13 @@ func (r *EndpointRules) CheckFilter(s string) *FieldError {
 	return nil
 }
 
-// SafeURL returns the URL without user info, query, and fragment, for an audit
-// entry. It returns an empty text for a URL that does not parse.
+// SafeURL returns the scheme, the host, and the port of the URL, for an audit
+// entry. It drops the user info, the path, the query, and the fragment, because
+// receivers put a token in the path. It returns an empty text for a URL that does not parse.
 func SafeURL(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" || u.Scheme == "" {
 		return ""
 	}
-	return u.Scheme + "://" + u.Host + u.EscapedPath()
+	return u.Scheme + "://" + u.Host
 }

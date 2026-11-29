@@ -316,6 +316,8 @@ func (m *Endpoints) Unavailable(err error) bool {
 type SecretStore struct {
 	// PutErr is the error of Put. A nil value means no error.
 	PutErr error
+	// GetErr is the error of Get. A nil value means no error.
+	GetErr error
 
 	mu    sync.Mutex
 	items map[string]string
@@ -337,6 +339,9 @@ func (m *SecretStore) Put(_ context.Context, id, slot, secret string) error {
 
 // Get returns the secret.
 func (m *SecretStore) Get(_ context.Context, id, slot string) (string, error) {
+	if m.GetErr != nil {
+		return "", m.GetErr
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	v, ok := m.items[id+"/"+slot]

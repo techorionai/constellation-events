@@ -282,3 +282,34 @@ func TestU16_DeliveriesNotImplemented(t *testing.T) {
 		}
 	}
 }
+
+// R4: a key with another case or an unknown key gives 400 and no change.
+func TestUpdateKeyCase(t *testing.T) {
+	for _, body := range []string{`{"Filter":null}`, `{"URL":"https://hooks.example/x"}`, `{"other":1}`} {
+		e := newEndpointEnv(t)
+		e.seed(t)
+		before := len(e.audit.Entries())
+		rec := do(e.h, http.MethodPatch, "/v1/webhook-endpoints/"+testID, "admin", body)
+		if rec.Code != http.StatusBadRequest || code(t, rec) != "invalid_request" {
+			t.Fatalf("%s: status = %d, body = %s", body, rec.Code, rec.Body.String())
+		}
+		if len(e.audit.Entries()) != before {
+			t.Fatalf("%s: the request wrote an audit entry", body)
+		}
+	}
+}
+
+// R6: a body of more than 1 MiB gives 413.
+func TestEndpointBodyTooLarge(t *testing.T) {
+	e := newEndpointEnv(t)
+	body := `{"url":"https://hooks.example/h","description":"` + strings.Repeat("a", 2<<20) + `"}`
+	for _, tc := range []struct{ method, path string }{
+		{http.MethodPost, "/v1/webhook-endpoints"},
+		{http.MethodPatch, "/v1/webhook-endpoints/" + testID},
+	} {
+		rec := do(e.h, tc.method, tc.path, "admin", body)
+		if rec.Code != http.StatusRequestEntityTooLarge || code(t, rec) != "content_too_large" {
+			t.Fatalf("%s: status = %d, body = %.200s", tc.method, rec.Code, rec.Body.String())
+		}
+	}
+}

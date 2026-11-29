@@ -52,7 +52,7 @@ An IPv4-mapped, NAT64, or SIIT address counts as the embedded IPv4 address. The 
 
 ## CEL filter
 
-The filter is a CEL expression. The service compiles it at create and at update. A filter that does not compile gives 422 `invalid_filter` with the compiler message (a maximum of 512 characters) in the field error. The stored text is the input text. The result type must be `bool`.
+The filter is a CEL expression. The service compiles it at create and at update. A filter that has a NUL character or does not compile gives 422 `invalid_filter` with the compiler message (a maximum of 512 characters) in the field error. The stored text is the input text. The result type must be `bool`.
 
 The environment has one variable, `event`, of the type `map(string, dyn)`. The keys are the CloudEvent attributes `id`, `source`, `type`, `subject`, `time` (a timestamp), `actor`, `actortype`, `act`, and `acttype`, and `data`.
 
@@ -71,5 +71,5 @@ A secret has the form `whsec_` and the standard base64 of 32 random bytes. The s
 
 - Create: the service stores the secret as `webhooks/<endpoint id>/current` and shows it one time.
 - Rotate: the old current secret becomes `webhooks/<endpoint id>/previous`. The row gets `previous_secret_expires_at` = now + `EVENTS_WEBHOOKS__SECRET_GRACE` (default 24 hours). A new current secret is stored and shown one time. A second rotation in the grace time replaces the previous secret with the secret of that time. With `SECRET_GRACE` `0`, the service has no previous secret.
-- No log record, span, metric, audit entry, or event has a secret, a URL query, or a filter text.
+- No log record, span, metric, audit entry, or event has a secret, a URL path, a URL query, or a filter text.
 - To rotate the master key, see "Rotate the master key" in `configuration.md`.

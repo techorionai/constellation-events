@@ -92,6 +92,11 @@ type patchPresence struct {
 func (s *Server) readEndpointBody(pattern string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxEndpointBody))
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			s.writeProblem(w, r, http.StatusRequestEntityTooLarge, "content_too_large", "Content too large", "The request body is larger than the limit of the service.")
+			return
+		}
 		if err != nil {
 			s.writeProblem(w, r, http.StatusBadRequest, "invalid_request", "Invalid request", "The request is not valid.")
 			return
@@ -99,6 +104,14 @@ func (s *Server) readEndpointBody(pattern string, next http.Handler) http.Handle
 		if pattern == updatePattern {
 			var members map[string]json.RawMessage
 			if json.Unmarshal(data, &members) == nil {
+				for k := range members {
+					switch k {
+					case "url", "description", "eventTypes", "filter":
+					default:
+						s.writeProblem(w, r, http.StatusBadRequest, "invalid_request", "Invalid request", "The request is not valid.")
+						return
+					}
+				}
 				p := patchPresence{set: map[string]bool{}, null: map[string]bool{}}
 				for k, v := range members {
 					p.set[k] = true

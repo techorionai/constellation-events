@@ -160,7 +160,7 @@ func TestU13_AuditHasNoQuery(t *testing.T) {
 	if len(entries) != 2 || entries[0].Result != audit.Invalid || entries[1].Result != audit.Success {
 		t.Fatalf("entries = %+v", entries)
 	}
-	if entries[1].Details["url"] != "https://h/x" {
+	if entries[1].Details["url"] != "https://h" {
 		t.Fatalf("url = %v", entries[1].Details["url"])
 	}
 	all, _ := json.Marshal(entries)
@@ -265,5 +265,29 @@ func TestUnavailable(t *testing.T) {
 	_, err := f.svc.Update().Execute(context.Background(), commands.UpdateWebhookEndpoint{ID: "00000000-0000-4000-8000-000000000001", Principal: admin})
 	if pe, ok := apperrors.AsProblem(err); !ok || pe.Status != 503 {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// R8: a rotation succeeds if the current secret cannot be opened. It skips the
+// previous slot and stores the new secret.
+func TestRotateUnreadableSecret(t *testing.T) {
+	f := newEPFixture(t)
+	c := f.create(t, "https://hooks.example/h")
+	f.secrets.GetErr = webhookendpoints.ErrUnreadable
+	res, err := f.svc.RotateSecret().Execute(context.Background(), commands.EndpointRef{ID: c.Endpoint.ID, Principal: admin})
+	if err != nil {
+		t.Fatalf("rotate: %v", err)
+	}
+	if res.Secret == "" || res.Secret == c.Secret || res.Endpoint.PreviousSecretExpiresAt != nil {
+		t.Fatalf("result = %+v", res)
+	}
+	f.secrets.GetErr = nil
+	if cur, err := f.secrets.Get(context.Background(), c.Endpoint.ID, domain.SlotCurrent); err != nil || cur != res.Secret {
+		t.Fatalf("current = %q, err = %v", cur, err)
+	}
+	// Another error of the store still fails the rotation.
+	f.secrets.GetErr = webhookendpoints.ErrUnavailable
+	if _, err := f.svc.RotateSecret().Execute(context.Background(), commands.EndpointRef{ID: c.Endpoint.ID, Principal: admin}); err == nil {
+		t.Fatal("rotate with an unavailable store gave no error")
 	}
 }

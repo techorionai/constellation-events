@@ -479,8 +479,19 @@ func (s *WebhookEndpoints) rotate(ctx context.Context, c EndpointRef) (WebhookEn
 		next.UpdatedAt, next.SecretRotatedAt = now, &now
 		old, err := s.d.Secrets.Get(ctx, c.ID, domain.SlotCurrent)
 		switch {
-		case err != nil && !errors.Is(err, webhookendpoints.ErrNotFound):
+		case err != nil && !errors.Is(err, webhookendpoints.ErrNotFound) && !errors.Is(err, webhookendpoints.ErrUnreadable):
 			return err
+		case err != nil:
+			if errors.Is(err, webhookendpoints.ErrUnreadable) {
+				// The secret cannot be opened, for example after the removal of an
+				// old master key. The rotation skips the previous slot. The log has
+				// no secret and no text of the error.
+				s.d.Log.WarnContext(ctx, "webhook endpoint secret cannot be opened, the rotation skips the previous secret", "endpointId", c.ID)
+			}
+			if err := s.d.Secrets.Delete(ctx, c.ID, domain.SlotPrevious); err != nil {
+				return err
+			}
+			next.PreviousSecretExpiresAt = nil
 		case err == nil && s.d.SecretGrace > 0:
 			if err := s.d.Secrets.Put(ctx, c.ID, domain.SlotPrevious, old); err != nil {
 				return err
@@ -520,7 +531,7 @@ func (s *WebhookEndpoints) record(ctx context.Context, p auth.Principal, action,
 		return &auditWriteError{err: err}
 	}
 	if err := s.d.Events.Write(ctx, outbox.Event{
-		Type: eventType, Subject: e.ID, Data: data, Actor: outbox.ActorFromPrincipal(p),
+		Type: eventType, Subject: "webhook-endpoints/" + e.ID, Data: data, Actor: outbox.ActorFromPrincipal(p),
 	}); err != nil {
 		return &eventWriteError{err: err}
 	}

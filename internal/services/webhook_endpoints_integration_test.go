@@ -188,7 +188,9 @@ func pool(t *testing.T, srv *testserver.Server) *pgxpool.Pool {
 func count(t *testing.T, srv *testserver.Server, query string, args ...any) int {
 	t.Helper()
 	var n int
-	if err := connect(t, srv).QueryRow(context.Background(), query, args...).Scan(&n); err != nil {
+	conn := connect(t, srv)
+	defer func() { _ = conn.Close(context.Background()) }()
+	if err := conn.QueryRow(context.Background(), query, args...).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n
@@ -460,7 +462,7 @@ func TestWH_I10_AuditAndEvents(t *testing.T) {
 			t.Errorf("audit %d = %+v", i, a.Data)
 		}
 		ev := gotEvents[i]
-		if ev.Type != "events.webhook_endpoint."+wantTypes[i] || ev.Subject != e.ID {
+		if ev.Type != "events.webhook_endpoint."+wantTypes[i] || ev.Subject != "webhook-endpoints/"+e.ID {
 			t.Errorf("event %d = %s %s", i, ev.Type, ev.Subject)
 		}
 		if strings.Contains(string(ev.Data), "hooks.example") || strings.Contains(string(ev.Data), "xyzzy-description") {
@@ -470,7 +472,7 @@ func TestWH_I10_AuditAndEvents(t *testing.T) {
 	if len(audits.settle()) != 6 || len(events.settle()) != 6 {
 		t.Fatalf("audit entries = %d, events = %d, want 6 each", len(audits.read()), len(events.read()))
 	}
-	if gotAudit[0].Data.Details["url"] != hookURL {
+	if want := "https://hooks.example"; gotAudit[0].Data.Details["url"] != want {
 		t.Errorf("create details = %v", gotAudit[0].Data.Details)
 	}
 }
@@ -851,4 +853,13 @@ func compact(raw json.RawMessage) string {
 		return string(raw)
 	}
 	return b.String()
+}
+
+// R3: a filter with a NUL character gives 422 invalid_filter and not 500.
+func TestWH_R3_FilterNUL(t *testing.T) {
+	srv := whServer(t)
+	resp := wh(t, srv, http.MethodPost, endpointsURL, createBody(map[string]any{"filter": "event.type == \"a\u0000b\""}))
+	if resp.Status != http.StatusUnprocessableEntity || resp.Code(t) != "invalid_filter" {
+		t.Fatalf("status = %d, body = %s", resp.Status, resp.Body)
+	}
 }

@@ -116,7 +116,9 @@ func connect(t *testing.T, srv *testserver.Server) *pgx.Conn {
 func outboxRows(t *testing.T, srv *testserver.Server) int {
 	t.Helper()
 	var n int
-	if err := connect(t, srv).QueryRow(context.Background(), `SELECT count(*) FROM platform_audit_outbox`).Scan(&n); err != nil {
+	conn := connect(t, srv)
+	defer func() { _ = conn.Close(context.Background()) }()
+	if err := conn.QueryRow(context.Background(), `SELECT count(*) FROM platform_audit_outbox`).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n

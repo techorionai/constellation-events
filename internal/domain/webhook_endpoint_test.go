@@ -61,6 +61,7 @@ func TestU6_Filter(t *testing.T) {
 		"not bool":         "1 + 1",
 		"too large":        "event.type == '" + strings.Repeat("a", 4097) + "'",
 		"unknown variable": `other.type == "x"`,
+		"nul byte":         "event.type == \"a\x00b\"",
 	} {
 		fe := r.CheckFilter(f)
 		if fe == nil || fe.Code != domain.CodeInvalidFilter || fe.Field != "/filter" || fe.Message == "" {
@@ -168,14 +169,14 @@ func TestU20_Hosts(t *testing.T) {
 	}
 }
 
-// U13: the URL in an audit entry has no user info and no query.
+// U13: the URL in an audit entry has only the scheme, the host, and the port.
 func TestU13_SafeURL(t *testing.T) {
 	for in, want := range map[string]string{ //nolint:gosec // The test URL has fake user info.
-		"https://u:p@h/x?token=abc": "https://h/x",
-		"https://h/x?token=abc":     "https://h/x",
-		"https://h/x#f":             "https://h/x",
-		"://bad":                    "",
-		"":                          "",
+		"https://u:p@h:8443/x/SECRET?token=abc": "https://h:8443",
+		"https://h/x/SECRET?token=abc":          "https://h",
+		"https://h/x#f":                         "https://h",
+		"://bad":                                "",
+		"":                                      "",
 	} {
 		if got := domain.SafeURL(in); got != want {
 			t.Errorf("SafeURL(%q) = %q, want %q", in, got, want)

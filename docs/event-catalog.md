@@ -107,7 +107,7 @@ The events service is an app of the catalog. It registers its own event types at
 | `events.webhook_endpoint.disabled` | An admin disables an enabled endpoint. | `endpointId`, `reason` (`admin`) |
 | `events.webhook_endpoint.secret_rotated` | An admin rotates the secret. | `endpointId` |
 
-The subject of each event is the ID of the endpoint. The data has no URL, no description, no filter, and no secret. The actor is the verified principal of the request. A change that changes nothing (an update with the same values, an enable of an enabled endpoint, a disable of a disabled endpoint) writes no event and no audit entry.
+The subject of each event is `webhook-endpoints/<id>`, where `<id>` is the ID of the endpoint. The data has no URL, no description, no filter, and no secret. The actor is the verified principal of the request. A change that changes nothing (an update with the same values, an enable of an enabled endpoint, a disable of a disabled endpoint) writes no event and no audit entry.
 
 | Route | Audit action |
 | ----- | ------------ |
@@ -118,6 +118,6 @@ The subject of each event is the ID of the endpoint. The data has no URL, no des
 | `POST /v1/webhook-endpoints/{id}/disable` | `events:webhook_endpoint:disable` |
 | `POST /v1/webhook-endpoints/{id}/rotate-secret` | `events:webhook_endpoint:rotate_secret` |
 
-The target of each entry has the type `webhook_endpoint` and the ID of the endpoint. The `details` of a `success` entry have `endpointId`, and as they apply, `changedFields`, `eventTypes`, `reason`, and `url`. The `url` has no user info, no query, and no fragment. A URL that does not parse gives no `url`. An `invalid` entry (422 of a create or an update) has `details.code` and `details.fields` (the JSON Pointers), and no value of the request. A `denied` entry (403 on one of the 6 write routes) has `details.code` `forbidden`. A 403 on a read route writes no entry. A 404 writes no entry.
+The target of each entry has the type `webhook_endpoint` and the ID of the endpoint. The `details` of a `success` entry have `endpointId`, and as they apply, `changedFields`, `eventTypes`, `reason`, and `url`. The `url` has only the scheme, the host, and the port. It has no user info, no path, no query, and no fragment, because receivers put a token in the path. A URL that does not parse gives no `url`. An `invalid` entry (422 of a create or an update) has `details.code` and `details.fields` (the JSON Pointers), and no value of the request. A `denied` entry (403 on one of the 6 write routes) has `details.code` `forbidden`. A 403 on a read route writes no entry. A 404 writes no entry.
 
 The role `webhook_admin` has the permissions `events:webhook_endpoint:read`, `events:webhook_endpoint:write`, `events:webhook_delivery:read`, `events:webhook_delivery:replay`, and `events:catalog:read`.
