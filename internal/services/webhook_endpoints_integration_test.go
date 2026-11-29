@@ -571,6 +571,10 @@ func TestWH_I14_OwnTypes(t *testing.T) {
 	}
 }
 
+// retentionFirstTickLimit is the time limit for the first tick of the retention
+// job in TestWH_I15_Retention. The next tick is 1 minute later.
+const retentionFirstTickLimit = 20 * time.Second
+
 // I15: the retention jobs outbox and event_stream delete published rows and old
 // stream entries.
 func TestWH_I15_Retention(t *testing.T) {
@@ -608,7 +612,13 @@ func TestWH_I15_Retention(t *testing.T) {
 		gone = err != nil && valkeygo.IsValkeyNil(err) || err == nil && len(res) == 0
 		return rows == 0 && gone
 	})
-	t.Logf("I15: the rows were gone %s after the start of the second server", time.Since(begin))
+	elapsed := time.Since(begin)
+	t.Logf("I15: the rows were gone %s after the start of the second server", elapsed)
+	// The first tick must delete the rows. A run that needs a second tick takes
+	// about 1 minute and shows a regression of the timing.
+	if elapsed >= retentionFirstTickLimit {
+		t.Errorf("the rows were gone after %s, the limit is %s, so the first tick did not delete them", elapsed, retentionFirstTickLimit)
+	}
 }
 
 // I16: rewrap-secrets after a key rotation gives all records the new key ID.
