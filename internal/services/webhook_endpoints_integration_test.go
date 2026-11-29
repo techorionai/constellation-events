@@ -571,6 +571,10 @@ func TestWH_I14_OwnTypes(t *testing.T) {
 	}
 }
 
+// retentionFirstTickLimit is the time limit for the first tick of the retention
+// job in TestWH_I15_Retention. The next tick is 1 minute later.
+const retentionFirstTickLimit = 20 * time.Second
+
 // I15: the retention jobs outbox and event_stream delete published rows and old
 // stream entries.
 func TestWH_I15_Retention(t *testing.T) {
@@ -585,25 +589,35 @@ func TestWH_I15_Retention(t *testing.T) {
 	if count(t, srv, `SELECT count(*) FROM platform_outbox WHERE published_at IS NOT NULL`) == 0 {
 		t.Fatal("the relay did not publish the event")
 	}
+	// The test checks only the rows that exist now. The second server can write
+	// and publish new rows, and these rows must not change the count.
+	lastID := count(t, srv, `SELECT coalesce(max(id), 0) FROM platform_outbox WHERE published_at IS NOT NULL`)
 	srv.Stop()
+	// The rows must be older than the period at the first tick. The interval is
+	// 1 minute, the smallest value. The first tick can start after a random wait,
+	// and a row can miss it. The wait covers 2 more ticks.
+	time.Sleep(1200 * time.Millisecond)
 
 	short := retention.Config{Period: time.Second, Interval: time.Minute, BatchSize: retention.DefaultBatchSize}
 	srv2 := started(t, testserver.WithDB(db), testserver.WithConfigure(func(c *config.Config) {
 		c.Retention.Outbox, c.Retention.EventStream = short, short
 	}))
-	deadline := time.Now().Add(60 * time.Second)
-	for {
-		rows := count(t, srv2, `SELECT count(*) FROM platform_outbox WHERE published_at IS NOT NULL`)
+	begin := time.Now()
+	var rows int
+	var gone bool
+	eventually(t, 150*time.Second, "the published rows and the stream entry are deleted", func() bool {
+		rows = count(t, srv2, `SELECT count(*) FROM platform_outbox WHERE published_at IS NOT NULL AND id <= $1`, lastID)
 		c := env.ValkeyAdmin(t)
 		res, err := c.Do(context.Background(), c.B().Xrange().Key(eventStream).Start(got[0].streamID).End(got[0].streamID).Build()).AsXRange()
-		gone := err != nil && valkeygo.IsValkeyNil(err) || err == nil && len(res) == 0
-		if rows == 0 && gone {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("after 60 seconds: published rows = %d, entry gone = %v", rows, gone)
-		}
-		time.Sleep(500 * time.Millisecond)
+		gone = err != nil && valkeygo.IsValkeyNil(err) || err == nil && len(res) == 0
+		return rows == 0 && gone
+	})
+	elapsed := time.Since(begin)
+	t.Logf("I15: the rows were gone %s after the start of the second server", elapsed)
+	// The first tick must delete the rows. A run that needs a second tick takes
+	// about 1 minute and shows a regression of the timing.
+	if elapsed >= retentionFirstTickLimit {
+		t.Errorf("the rows were gone after %s, the limit is %s, so the first tick did not delete them", elapsed, retentionFirstTickLimit)
 	}
 }
 
