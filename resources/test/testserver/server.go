@@ -31,6 +31,7 @@ type settings struct {
 	meter        metric.MeterProvider
 	lagInterval  time.Duration
 	valkeyACL    bool
+	services     []services.Option
 }
 
 // TestMasterKey is the master key of the secrets store of the test servers. It
@@ -59,6 +60,12 @@ func WithLagInterval(d time.Duration) Option { return func(s *settings) { s.lagI
 // pattern ~events:*, the two stream selectors, and the audit producer selector
 // of platform-go, as in production. Server.ValkeyUser is the name of the user.
 func WithValkeyACL() Option { return func(s *settings) { s.valkeyACL = true } }
+
+// WithServiceOptions passes options to services.Start, for example a clock, a
+// tracer provider, or a filter evaluation hook.
+func WithServiceOptions(opts ...services.Option) Option {
+	return func(s *settings) { s.services = append(s.services, opts...) }
+}
 
 // WithConfigure changes the config before the service starts.
 func WithConfigure(f func(*config.Config)) Option {
@@ -121,7 +128,16 @@ func (e *Env) StartE(t testing.TB, opts ...Option) (*Server, error) {
 	cfg.Retention.Outbox = cfg.Retention.AuditOutbox
 	cfg.Retention.EventStream = cfg.Retention.AuditOutbox
 	cfg.Secrets = secrets.Config{MasterKey: platformconfig.Secret(TestMasterKey), MasterKeyID: "test-key-1"}
-	cfg.Webhooks = config.Webhooks{MaxEndpoints: config.DefaultMaxEndpoints, SecretGrace: config.DefaultSecretGrace}
+	cfg.Retention.WebhookMessages = cfg.Retention.AuditOutbox
+	cfg.Webhooks = config.Webhooks{
+		MaxEndpoints: config.DefaultMaxEndpoints, SecretGrace: config.DefaultSecretGrace,
+		// The intervals are short, so that a test does not wait.
+		DiscoveryInterval: 200 * time.Millisecond, PollInterval: 50 * time.Millisecond,
+		Workers: config.DefaultWorkers, EndpointConcurrency: config.DefaultEndpointConcurrency,
+		AttemptTimeout: 5 * time.Second,
+		Retry:          config.Retry{InitialInterval: 100 * time.Millisecond, MaxInterval: time.Second},
+		MaxAge:         config.DefaultMaxAge, DisableAfter: config.DefaultDisableAfter,
+	}
 	cfg.Lag.Interval = s.lagInterval
 	valkeyUser := ""
 	if s.valkeyACL {
@@ -142,10 +158,11 @@ func (e *Env) StartE(t testing.TB, opts ...Option) (*Server, error) {
 	if logger == nil {
 		logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	opts2 := []services.Option{services.WithLogger(logger)}
+	opts2 := []services.Option{services.WithLogger(logger), services.WithFanOutClaimIdle(time.Second)}
 	if s.meter != nil {
 		opts2 = append(opts2, services.WithMeterProvider(s.meter))
 	}
+	opts2 = append(opts2, s.services...)
 	app, err := services.Start(context.Background(), cfg, opts2...)
 	if err != nil {
 		return nil, err
