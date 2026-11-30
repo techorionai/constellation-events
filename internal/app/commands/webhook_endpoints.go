@@ -548,7 +548,7 @@ func (s *WebhookEndpoints) record(ctx context.Context, p auth.Principal, action,
 		return &auditWriteError{err: err}
 	}
 	if err := s.d.Events.Write(ctx, outbox.Event{
-		Type: eventType, Subject: "webhook-endpoints/" + e.ID, Data: data, Actor: outbox.ActorFromPrincipal(p),
+		Type: eventType, Subject: EndpointSubject(e.ID), Data: data, Actor: outbox.ActorFromPrincipal(p),
 	}); err != nil {
 		return &eventWriteError{err: err}
 	}
@@ -657,4 +657,10 @@ func (s *WebhookEndpoints) refuse(ctx context.Context, p auth.Principal, result 
 		}
 		s.d.Log.ErrorContext(ctx, "the audit entry of a refused endpoint request is not written", "error_type", name, "result", string(result))
 	}
+}
+
+// EndpointSubject returns the subject of an event about the webhook endpoint
+// with the given ID. The contract gives the form webhook-endpoints/<id>.
+func EndpointSubject(id string) string {
+	return "webhook-endpoints/" + id
 }
