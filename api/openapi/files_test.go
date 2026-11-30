@@ -17,7 +17,7 @@ func TestU1_Files(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.TrimSpace(string(v)); got != "v0.14.0" {
+	if got := strings.TrimSpace(string(v)); got != "v0.16.0" {
 		t.Fatalf("CONTRACTS_VERSION = %q", got)
 	}
 	reg, err := eventtypes.Load(openapi.Files, openapi.EventsEventTypesPath)

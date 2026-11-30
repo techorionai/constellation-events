@@ -283,7 +283,7 @@ func (s *Deliver) recordDisable(ctx context.Context, endpointID, reason string, 
 		return &auditWriteError{err: err}
 	}
 	if err := s.d.Events.Write(ctx, outbox.Event{
-		Type: EventEndpointDisabled, Subject: "webhook-endpoints/" + endpointID,
+		Type: EventEndpointDisabled, Subject: EndpointSubject(endpointID),
 		Data:  map[string]any{"endpointId": endpointID, "reason": reason},
 		Actor: outbox.ServiceActor(s.d.ServiceClientID),
 	}); err != nil {
