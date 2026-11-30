@@ -52,11 +52,15 @@ The service stops at start with a message that names the variable when a rule fa
 
 ## The Valkey user
 
-The Valkey user of the events service needs the key pattern `~events:*`, the two stream selectors from `ACLSelectors("events")`, and the audit producer selector from `AuditProducerSelectors("events")` of `platform-go`:
+The Valkey user of the events service needs the key pattern `~events:*`, the stream selectors from `ACLSelectors("events", ConsumeAllStreams())`, and the audit producer selector from `AuditProducerSelectors("events")` of `platform-go`:
 
 ```txt
+(~events.stream:events +xadd +xtrim)
+(~events.stream:* <consumer commands>)
 (~audit.stream:events +xadd +xtrim)
 ```
+
+The first selector lets the service write its own stream. The second selector lets the service read the stream of each app. The text of `<consumer commands>` is the text that `ConsumeAllStreams()` of `platform-go` `v0.17.0` and later gives. Without this option, `ACLSelectors("events")` gives only the producer selector.
 
 The `constellation-deploy` install gives these selectors. Give them before you start the image. The service cannot read any audit stream. The service sends no command to an audit index.
 

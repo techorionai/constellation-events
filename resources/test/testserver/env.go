@@ -418,17 +418,18 @@ func (e *Env) ValkeyAdmin(t testing.TB) valkeygo.Client {
 }
 
 // ACLSelectors returns the ACL selectors of the user of the events service as
-// separate texts, each in parentheses: the two stream selectors and the audit
+// separate texts, each in parentheses: the producer selector for the own stream,
+// the consumer selector for all app streams (ConsumeAllStreams), and the audit
 // producer selector of platform-go.
 func ACLSelectors() []string {
 	re := regexp.MustCompile(`\([^)]*\)`)
-	out := re.FindAllString(streamsvalkey.ACLSelectors("events"), -1)
+	out := re.FindAllString(streamsvalkey.ACLSelectors("events", streamsvalkey.ConsumeAllStreams()), -1)
 	return append(out, re.FindAllString(streamsvalkey.AuditProducerSelectors("events"), -1)...)
 }
 
 // NewValkeyACLUser makes an ACL user like the user of the events service in
 // production. It has the key pattern ~events:*, the command rule of
-// platform-go, the two stream selectors, and the audit producer selector. It
+// platform-go, the producer and consumer stream selectors, and the audit producer selector. It
 // returns the name and the password.
 func (e *Env) NewValkeyACLUser(t testing.TB) (string, string) {
 	t.Helper()
