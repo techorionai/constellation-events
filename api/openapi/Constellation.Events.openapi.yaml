@@ -3821,6 +3821,7 @@ components:
             - $ref: '#/components/schemas/EventResourceId'
           description: ID of the endpoint.
       description: Data of the event `events.webhook_endpoint.created`. It has no URL and no description.
+      additionalProperties: false
     WebhookEndpointCreatedEvent:
       type: object
       required:
@@ -3862,6 +3863,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -3909,6 +3911,7 @@ components:
             - $ref: '#/components/schemas/EventResourceId'
           description: ID of the endpoint.
       description: Data of the event `events.webhook_endpoint.deleted`.
+      additionalProperties: false
     WebhookEndpointDeletedEvent:
       type: object
       required:
@@ -3950,6 +3953,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4002,6 +4006,7 @@ components:
             - $ref: '#/components/schemas/WebhookEndpointDisabledReason'
           description: Why the endpoint became disabled.
       description: Data of the event `events.webhook_endpoint.disabled`.
+      additionalProperties: false
     WebhookEndpointDisabledEvent:
       type: object
       required:
@@ -4043,6 +4048,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4097,6 +4103,7 @@ components:
             - $ref: '#/components/schemas/EventResourceId'
           description: ID of the endpoint.
       description: Data of the event `events.webhook_endpoint.enabled`.
+      additionalProperties: false
     WebhookEndpointEnabledEvent:
       type: object
       required:
@@ -4138,6 +4145,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4199,6 +4207,7 @@ components:
             - $ref: '#/components/schemas/EventResourceId'
           description: ID of the endpoint.
       description: Data of the event `events.webhook_endpoint.secret_rotated`. It has no secret.
+      additionalProperties: false
     WebhookEndpointSecretRotatedEvent:
       type: object
       required:
@@ -4240,6 +4249,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
@@ -4326,6 +4336,7 @@ components:
           uniqueItems: true
           description: Names of the fields that changed.
       description: Data of the event `events.webhook_endpoint.updated`. It names the changed fields. It does not give their values.
+      additionalProperties: false
     WebhookEndpointUpdatedEvent:
       type: object
       required:
@@ -4367,6 +4378,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string
